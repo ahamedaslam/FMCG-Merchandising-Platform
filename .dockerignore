@@ -1,0 +1,12 @@
+# Keep the build context small and free of secrets / local build output.
+**/bin/
+**/obj/
+**/node_modules/
+src/FieldOps.Api/wwwroot/
+web/test-results/
+web/playwright-report/
+.vs/
+.vscode/
+.git/
+.env
+*.user

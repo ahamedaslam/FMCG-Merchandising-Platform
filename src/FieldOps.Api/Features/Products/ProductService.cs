@@ -1,0 +1,95 @@
+using FieldOps.Api.Common;
+using FieldOps.Api.Data;
+using FieldOps.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace FieldOps.Api.Features.Products;
+
+public class ProductService(AppDbContext db, ILogger<ProductService> logger)
+{
+    public async Task<PagedResult<ProductDto>> ListAsync(ProductListQuery query, CancellationToken ct)
+    {
+        var products = db.Products.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var pattern = SearchPattern.Contains(query.Search);
+            products = products.Where(p =>
+                EF.Functions.ILike(p.Sku, pattern, SearchPattern.EscapeCharacter) ||
+                EF.Functions.ILike(p.Name, pattern, SearchPattern.EscapeCharacter) ||
+                EF.Functions.ILike(p.Brand ?? "", pattern, SearchPattern.EscapeCharacter));
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Category))
+        {
+            var category = query.Category.Trim().ToLower();
+            products = products.Where(p => p.Category != null && p.Category.ToLower() == category);
+        }
+
+        if (query.IsActive is not null)
+            products = products.Where(p => p.IsActive == query.IsActive);
+
+        return await products
+            .OrderBy(p => p.Name).ThenBy(p => p.Sku)
+            .Select(ProductDto.Projection)
+            .ToPagedResultAsync(query, ct);
+    }
+
+    public async Task<ProductDto> GetAsync(int id, CancellationToken ct) =>
+        await db.Products.AsNoTracking()
+            .Where(p => p.Id == id)
+            .Select(ProductDto.Projection)
+            .SingleOrDefaultAsync(ct)
+        ?? throw new NotFoundException($"Product {id} was not found.");
+
+    public async Task<ProductDto> CreateAsync(CreateProductRequest request, CancellationToken ct)
+    {
+        var product = new Product(request.Sku, request.Name, request.Brand, request.Category);
+
+        // SKU is stored upper-case, so a plain comparison is case-insensitive.
+        if (await db.Products.AnyAsync(p => p.Sku == product.Sku, ct))
+            throw new ConflictException($"A product with SKU '{product.Sku}' already exists.");
+
+        db.Products.Add(product);
+        await db.SaveChangesAsync(ct);
+
+        logger.LogInformation("Product {ProductId} ({Sku}) created", product.Id, product.Sku);
+        return ProductDto.From(product);
+    }
+
+    public async Task<ProductDto> UpdateAsync(int id, UpdateProductRequest request, CancellationToken ct)
+    {
+        var product = await FindAsync(id, ct);
+        product.Update(request.Name, request.Brand, request.Category);
+        await db.SaveChangesAsync(ct);
+
+        logger.LogInformation("Product {ProductId} updated", id);
+        return ProductDto.From(product);
+    }
+
+    public async Task<ProductDto> ActivateAsync(int id, CancellationToken ct)
+    {
+        var product = await FindAsync(id, ct);
+        product.Activate();
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Product {ProductId} activated", id);
+        return ProductDto.From(product);
+    }
+
+    /// <summary>
+    /// Inactive products can't be added to new visits. Visits already holding the product keep it,
+    /// so in-flight work and past reports are unaffected.
+    /// </summary>
+    public async Task<ProductDto> DeactivateAsync(int id, CancellationToken ct)
+    {
+        var product = await FindAsync(id, ct);
+        product.Deactivate();
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Product {ProductId} deactivated", id);
+        return ProductDto.From(product);
+    }
+
+    private async Task<Product> FindAsync(int id, CancellationToken ct) =>
+        await db.Products.SingleOrDefaultAsync(p => p.Id == id, ct)
+        ?? throw new NotFoundException($"Product {id} was not found.");
+}

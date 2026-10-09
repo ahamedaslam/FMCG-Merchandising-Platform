@@ -1,0 +1,64 @@
+using FieldOps.Api.Common;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace FieldOps.Api.Features.Products;
+
+/// <summary>
+/// The client's product master: the SKUs field employees check on shelves. Managers only.
+/// Employees see product names through the product checks on their own visits.
+/// </summary>
+[ApiController]
+[Route("api/products")]
+[Authorize(Policy = Policies.ManagerOnly)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+public class ProductsController(ProductService products) : ControllerBase
+{
+    /// <summary>Lists products with search, filters and paging, ordered by name.</summary>
+    [HttpGet]
+    [ProducesResponseType<PagedResult<ProductDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public Task<PagedResult<ProductDto>> List([FromQuery] ProductListQuery query, CancellationToken ct) =>
+        products.ListAsync(query, ct);
+
+    /// <summary>Gets one product.</summary>
+    [HttpGet("{id:int}")]
+    [ProducesResponseType<ProductDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<ProductDto> Get(int id, CancellationToken ct) => products.GetAsync(id, ct);
+
+    /// <summary>Creates an active product. The SKU is normalised to upper case.</summary>
+    /// <response code="201">Created.</response>
+    /// <response code="400">Missing or invalid fields.</response>
+    /// <response code="409">The SKU already exists (ignoring case).</response>
+    [HttpPost]
+    [ProducesResponseType<ProductDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ProductDto>> Create(CreateProductRequest request, CancellationToken ct)
+    {
+        var product = await products.CreateAsync(request, ct);
+        return CreatedAtAction(nameof(Get), new { id = product.Id }, product);
+    }
+
+    /// <summary>Updates name, brand and category. The SKU cannot be changed.</summary>
+    [HttpPut("{id:int}")]
+    [ProducesResponseType<ProductDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<ProductDto> Update(int id, UpdateProductRequest request, CancellationToken ct) =>
+        products.UpdateAsync(id, request, ct);
+
+    /// <summary>Allows the product on new visits again.</summary>
+    [HttpPost("{id:int}/activate")]
+    [ProducesResponseType<ProductDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<ProductDto> Activate(int id, CancellationToken ct) => products.ActivateAsync(id, ct);
+
+    /// <summary>Stops the product being added to new visits. Existing visits keep it.</summary>
+    [HttpPost("{id:int}/deactivate")]
+    [ProducesResponseType<ProductDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<ProductDto> Deactivate(int id, CancellationToken ct) => products.DeactivateAsync(id, ct);
+}

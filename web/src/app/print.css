@@ -1,0 +1,8 @@
+/* Printing a report: only the page content, no app chrome. */
+@media print {
+  .mantine-AppShell-header,
+  .mantine-AppShell-navbar,
+  .no-print { display: none !important; }
+  .mantine-AppShell-main { padding: 0 !important; }
+  .mantine-Card-root { break-inside: avoid; }
+}

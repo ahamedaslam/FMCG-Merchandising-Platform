@@ -1,0 +1,6 @@
+# Store and check out text files with LF line endings on every OS (the files already use LF; Docker
+# builds run on Linux). Git detects binary files (images, fonts) by itself and leaves them alone.
+* text=auto eol=lf
+
+# Visual Studio solution-style files are conventionally CRLF.
+*.sln text eol=crlf

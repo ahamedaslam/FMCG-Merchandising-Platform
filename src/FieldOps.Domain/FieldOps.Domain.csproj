@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Shared settings (net10.0, nullable, warnings as errors) come from Directory.Build.props. -->
+  <!-- Intentionally no package references: the domain has no framework dependencies. -->
+
+</Project>

@@ -1,0 +1,67 @@
+# FieldOps on Docker: PostgreSQL + the API (which serves the React app). See README "Docker".
+#
+#   copy .env.example .env      # then set the two passwords in .env
+#   docker compose --profile tools build     # builds api AND migrate (migrate is in the "tools" profile)
+#   docker compose up -d db
+#   docker compose run --rm migrate          # apply migrations (explicit step, never at startup)
+#   docker compose up -d api                 # http://localhost:8080
+#
+# Secrets come from .env (git-ignored); nothing secret is written in this file.
+name: fieldops
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: fieldops
+      POSTGRES_USER: fieldops
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # No published port: only the containers on this network reach the database
+    # (and it can't clash with a PostgreSQL already installed on port 5432).
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fieldops -d fieldops"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    image: fieldops-migrate
+    profiles: ["tools"] # not started by "up"; run it on purpose with "docker compose run --rm migrate"
+    environment:
+      PGHOST: db
+      PGDATABASE: fieldops
+      PGUSER: fieldops
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      target: runtime
+    image: fieldops-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=fieldops;Username=fieldops;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+      Seed__ManagerEmail: ${SEED_MANAGER_EMAIL:-manager@fieldops.local}
+      Seed__ManagerPassword: ${SEED_MANAGER_PASSWORD:?Set SEED_MANAGER_PASSWORD in .env}
+      DataProtection__KeysPath: /keys
+      # true only when a reverse proxy (with HTTPS) is the only way to reach the API.
+      ForwardedHeaders__Enabled: ${BEHIND_PROXY:-false}
+    ports:
+      - "127.0.0.1:8080:8080" # this computer only; put an HTTPS reverse proxy in front for real use
+    volumes:
+      - keys:/keys
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  keys:

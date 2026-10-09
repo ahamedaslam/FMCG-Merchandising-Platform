@@ -1,0 +1,59 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '../../api/client';
+import type { IsoInstant, Paged } from '../../api/types';
+
+/** Mirrors ProductDto (Features/Products/ProductDtos.cs). */
+export interface Product {
+  id: number;
+  sku: string;
+  name: string;
+  brand: string | null;
+  category: string | null;
+  isActive: boolean;
+  createdAt: IsoInstant;
+  updatedAt: IsoInstant;
+}
+
+export interface CreateProductRequest { sku: string; name: string; brand: string | null; category: string | null }
+/** No SKU: it cannot change once reports refer to it. */
+export interface UpdateProductRequest { name: string; brand: string | null; category: string | null }
+
+export interface ProductListParams {
+  search?: string;
+  category?: string;
+  isActive?: boolean;
+  page?: number;
+  pageSize?: number;
+}
+
+export const productKeys = {
+  all: ['products'] as const,
+  list: (params: ProductListParams) => ['products', 'list', params] as const,
+};
+
+export function useProducts(params: ProductListParams, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: productKeys.list(params),
+    queryFn: ({ signal }) => api<Paged<Product>>('/api/products', { query: { ...params }, signal }),
+    placeholderData: keepPreviousData,
+    enabled: options.enabled,
+  });
+}
+
+function useProductMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>) {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: fn, onSuccess: () => queryClient.invalidateQueries({ queryKey: productKeys.all }) });
+}
+
+export const useCreateProduct = () =>
+  useProductMutation((body: CreateProductRequest) => api<Product>('/api/products', { method: 'POST', body }));
+
+export const useUpdateProduct = () =>
+  useProductMutation(({ id, body }: { id: number; body: UpdateProductRequest }) =>
+    api<Product>(`/api/products/${id}`, { method: 'PUT', body }));
+
+export const useActivateProduct = () =>
+  useProductMutation((id: number) => api<Product>(`/api/products/${id}/activate`, { method: 'POST' }));
+
+export const useDeactivateProduct = () =>
+  useProductMutation((id: number) => api<Product>(`/api/products/${id}/deactivate`, { method: 'POST' }));
