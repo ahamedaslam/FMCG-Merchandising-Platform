@@ -115,6 +115,112 @@ public class ProductTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync("/api/products/999999/activate", null)).StatusCode);
     }
 
+    private static Task<HttpResponseMessage> ImportAsync(HttpClient client, params object[] rows) =>
+        client.PostAsJsonAsync("/api/products/import", new { rows });
+
+    private static async Task<int> CountBySearchAsync(HttpClient client, string tag) =>
+        (await client.GetFromJsonAsync<Paged<ProductResponse>>($"/api/products?search={tag}", Json.Options))!.TotalCount;
+
+    [Fact]
+    public async Task Import_creates_all_valid_rows_with_upper_case_SKUs()
+    {
+        var client = await factory.LoggedInAsManagerAsync();
+        var tag = Json.Unique();
+
+        var response = await ImportAsync(client,
+            new { sku = $"imp-a-{tag}", name = "Import A", brand = "Sunvale", category = "Beverages" },
+            new { sku = $"imp-b-{tag}", name = "Import B" },
+            new { sku = $"IMP-C-{tag}", name = "Import C", category = "Snacks" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(3, (await response.ReadAsync<ImportResponse>()).Created);
+        var list = await client.GetFromJsonAsync<Paged<ProductResponse>>($"/api/products?search={tag}", Json.Options);
+        Assert.Equal(3, list!.TotalCount);
+        Assert.All(list.Items, p => Assert.Equal(p.Sku.ToUpperInvariant(), p.Sku));
+        Assert.All(list.Items, p => Assert.True(p.IsActive));
+    }
+
+    [Fact]
+    public async Task Import_rejects_the_same_SKU_twice_in_the_file_and_saves_nothing()
+    {
+        var client = await factory.LoggedInAsManagerAsync();
+        var tag = Json.Unique();
+
+        var response = await ImportAsync(client,
+            new { sku = $"abc-{tag}", name = "First" },
+            new { sku = $"ABC-{tag}", name = "Second" },
+            new { sku = $"other-{tag}", name = "Other" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var errors = await response.ValidationErrorsAsync();
+        Assert.Contains("Rows[1].Sku", errors.Keys);
+        Assert.DoesNotContain("Rows[0].Sku", errors.Keys);
+        Assert.Equal(0, await CountBySearchAsync(client, tag));
+    }
+
+    [Fact]
+    public async Task Import_rejects_a_SKU_that_already_exists_and_does_not_save_the_other_rows()
+    {
+        var client = await factory.LoggedInAsManagerAsync();
+        var tag = Json.Unique();
+        await CreateAsync(client, $"IMP-EXISTS-{tag}", "Already here");
+
+        var response = await ImportAsync(client,
+            new { sku = $"imp-new1-{tag}", name = "New 1" },
+            new { sku = $"imp-exists-{tag}", name = "Duplicate of DB" },
+            new { sku = $"imp-new2-{tag}", name = "New 2" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var errors = await response.ValidationErrorsAsync();
+        Assert.Equal(["Rows[1].Sku"], errors.Keys);
+        Assert.Equal(1, await CountBySearchAsync(client, tag));
+    }
+
+    [Fact]
+    public async Task Import_reports_missing_name_and_bad_SKU_per_row()
+    {
+        var client = await factory.LoggedInAsManagerAsync();
+        var tag = Json.Unique();
+
+        var response = await ImportAsync(client,
+            new { sku = $"imp-ok-{tag}", name = "Fine" },
+            new { sku = $"imp-noname-{tag}", name = "" },
+            new { sku = "BAD SKU!", name = "Bad characters" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var errors = await response.ValidationErrorsAsync();
+        Assert.Contains("Rows[1].Name", errors.Keys);
+        Assert.Contains("Rows[2].Sku", errors.Keys);
+        Assert.Equal(0, await CountBySearchAsync(client, tag));
+    }
+
+    [Fact]
+    public async Task Import_needs_between_1_and_1000_rows()
+    {
+        var client = await factory.LoggedInAsManagerAsync();
+        var tag = Json.Unique();
+
+        var empty = await ImportAsync(client);
+        var tooMany = await ImportAsync(client,
+            Enumerable.Range(0, 1001).Select(i => (object)new { sku = $"imp-{tag}-{i}", name = $"Row {i}" }).ToArray());
+
+        Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, tooMany.StatusCode);
+        Assert.Equal(0, await CountBySearchAsync(client, tag));
+    }
+
+    [Fact]
+    public async Task Import_is_manager_only()
+    {
+        var employee = await factory.CreateEmployeeAsync();
+        var asEmployee = await factory.LoggedInAsync(employee.Email!, TestUsers.DefaultPassword);
+        var anonymous = factory.CreateApiClient();
+        var row = new { sku = $"imp-denied-{Json.Unique()}", name = "Denied" };
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await ImportAsync(asEmployee, row)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ImportAsync(anonymous, row)).StatusCode);
+    }
+
     [Theory]
     [InlineData("GET", "/api/products")]
     [InlineData("GET", "/api/products/1")]

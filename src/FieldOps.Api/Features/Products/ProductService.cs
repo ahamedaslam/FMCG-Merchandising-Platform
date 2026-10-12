@@ -57,6 +57,53 @@ public class ProductService(AppDbContext db, ILogger<ProductService> logger)
         return ProductDto.From(product);
     }
 
+    /// <summary>
+    /// All or nothing: every row is checked first (duplicates inside the file, SKUs already in the
+    /// database) and every problem is reported together. Error keys use the 0-based row index.
+    /// </summary>
+    public async Task<ImportProductsResult> ImportAsync(ImportProductsRequest request, CancellationToken ct)
+    {
+        var products = request.Rows
+            .Select(row => new Product(row.Sku, row.Name, row.Brand, row.Category))
+            .ToList();
+        var errors = new Dictionary<string, List<string>>();
+
+        void AddError(int index, string message)
+        {
+            var key = $"Rows[{index}].Sku";
+            if (!errors.TryGetValue(key, out var messages))
+                errors[key] = messages = [];
+            messages.Add(message);
+        }
+
+        // SKU is stored upper-case, so a plain comparison is case-insensitive.
+        var firstRowOfSku = new Dictionary<string, int>();
+        for (var i = 0; i < products.Count; i++)
+        {
+            if (firstRowOfSku.TryGetValue(products[i].Sku, out var first))
+                AddError(i, $"SKU '{products[i].Sku}' appears more than once in the file (first at row {first}).");
+            else
+                firstRowOfSku[products[i].Sku] = i;
+        }
+
+        var skus = products.Select(p => p.Sku).Distinct().ToList();
+        var existing = await db.Products.Where(p => skus.Contains(p.Sku)).Select(p => p.Sku).ToListAsync(ct);
+        for (var i = 0; i < products.Count; i++)
+        {
+            if (existing.Contains(products[i].Sku))
+                AddError(i, $"A product with SKU '{products[i].Sku}' already exists.");
+        }
+
+        if (errors.Count > 0)
+            throw new RequestValidationException(errors.ToDictionary(e => e.Key, e => e.Value.ToArray()));
+
+        db.Products.AddRange(products);
+        await db.SaveChangesAsync(ct); // one SaveChanges = one transaction
+
+        logger.LogInformation("{Count} products imported", products.Count);
+        return new ImportProductsResult(products.Count);
+    }
+
     public async Task<ProductDto> UpdateAsync(int id, UpdateProductRequest request, CancellationToken ct)
     {
         var product = await FindAsync(id, ct);
