@@ -26,8 +26,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public const string ManagerEmail = "manager@test.local";
     public const string ManagerPassword = "Manager#2026";
 
-    /// <summary>Frozen clock: Monday 12 Oct 2026, 09:00 in Riyadh.</summary>
-    public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 10, 12, 6, 0, 0, TimeSpan.Zero));
+    /// <summary>
+    /// Frozen clock, started at the real current time. It must not be a fixed date: the test HTTP client's
+    /// cookie jar uses the real clock, so a login cookie issued "in the past" (fixed date + 8 h) would
+    /// already be expired and every signed-in request would get 401. Whole seconds, because PostgreSQL
+    /// keeps microseconds and tests compare saved timestamps with the clock.
+    /// </summary>
+    public FakeTimeProvider Clock { get; } = new(DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
 
     private PostgreSqlContainer? _container;
     private string? _adminConnection;
