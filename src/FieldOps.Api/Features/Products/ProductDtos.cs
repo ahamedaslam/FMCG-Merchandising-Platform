@@ -40,6 +40,20 @@ public record CreateProductRequest
     public string? Category { get; init; }
 }
 
+/// <summary>
+/// Many products to create at once. Each row follows the same rules as a single create.
+/// In validation error keys ("Rows[3].Sku") the number is the 0-based index into <see cref="Rows"/>.
+/// </summary>
+public record ImportProductsRequest
+{
+    /// <summary>1 to 1000 rows. All rows are saved, or none are.</summary>
+    [Required, MinLength(1), MaxLength(1000)]
+    public IReadOnlyList<CreateProductRequest> Rows { get; init; } = [];
+}
+
+/// <summary>How many products an import created.</summary>
+public record ImportProductsResult(int Created);
+
 /// <summary>No SKU here on purpose: past reports refer to it.</summary>
 public record UpdateProductRequest
 {

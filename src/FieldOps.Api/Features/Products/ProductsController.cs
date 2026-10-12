@@ -42,6 +42,16 @@ public class ProductsController(ProductService products) : ControllerBase
         return CreatedAtAction(nameof(Get), new { id = product.Id }, product);
     }
 
+    /// <summary>Creates many active products at once (all or nothing). Max 1000 rows.</summary>
+    /// <response code="200">All rows were created.</response>
+    /// <response code="400">One or more rows are invalid, duplicated in the file, or the SKU already exists.
+    /// Nothing was saved. Error keys are "Rows[i].Field" (0-based).</response>
+    [HttpPost("import")]
+    [ProducesResponseType<ImportProductsResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public Task<ImportProductsResult> Import(ImportProductsRequest request, CancellationToken ct) =>
+        products.ImportAsync(request, ct);
+
     /// <summary>Updates name, brand and category. The SKU cannot be changed.</summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType<ProductDto>(StatusCodes.Status200OK)]
