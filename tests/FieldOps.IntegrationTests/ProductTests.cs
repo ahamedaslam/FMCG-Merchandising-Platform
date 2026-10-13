@@ -209,6 +209,90 @@ public class ProductTests(ApiFactory factory)
         Assert.Equal(0, await CountBySearchAsync(client, tag));
     }
 
+    private static Task<HttpResponseMessage> ImportFileAsync(HttpClient client, string? fileName, params object[] rows) =>
+        client.PostAsJsonAsync("/api/products/import", new { fileName, rows });
+
+    private static async Task<List<ProductImportResponse>> ImportHistoryAsync(HttpClient client) =>
+        (await client.GetFromJsonAsync<Paged<ProductImportResponse>>("/api/products/imports?pageSize=100", Json.Options))!.Items;
+
+    [Fact]
+    public async Task Import_history_records_file_name_row_count_who_and_when()
+    {
+        var client = await factory.LoggedInAsManagerAsync();
+        var tag = Json.Unique();
+        var fileName = $"  products-{tag}.xlsx ";
+
+        var response = await ImportFileAsync(client, fileName,
+            new { sku = $"hist-a-{tag}", name = "History A" },
+            new { sku = $"hist-b-{tag}", name = "History B" });
+
+        var result = await response.ReadAsync<ImportResponse>();
+        var record = Assert.Single(await ImportHistoryAsync(client), i => i.Id == result.ImportId);
+        Assert.Equal($"products-{tag}.xlsx", record.FileName); // trimmed
+        Assert.Equal(2, record.RowCount);
+        Assert.Equal("Test Manager", record.ImportedByName);   // from the session, not from the request
+        Assert.Equal(factory.Clock.GetUtcNow(), record.ImportedAt);
+    }
+
+    [Fact]
+    public async Task Import_history_file_name_is_optional_and_limited_to_255_characters()
+    {
+        var client = await factory.LoggedInAsManagerAsync();
+        var tag = Json.Unique();
+
+        var withoutName = await ImportAsync(client, new { sku = $"hist-noname-{tag}", name = "No file name" });
+        var tooLong = await ImportFileAsync(client, new string('x', 256), new { sku = $"hist-long-{tag}", name = "Long" });
+
+        Assert.Equal(HttpStatusCode.OK, withoutName.StatusCode);
+        var imported = await withoutName.ReadAsync<ImportResponse>();
+        var record = Assert.Single(await ImportHistoryAsync(client), i => i.Id == imported.ImportId);
+        Assert.Null(record.FileName);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+        Assert.Contains("FileName", (await tooLong.ValidationErrorsAsync()).Keys);
+    }
+
+    [Fact]
+    public async Task A_failed_import_leaves_no_history_record()
+    {
+        var client = await factory.LoggedInAsManagerAsync();
+        var tag = Json.Unique();
+        var before = (await ImportHistoryAsync(client)).Count;
+
+        var response = await ImportFileAsync(client, $"bad-{tag}.xlsx",
+            new { sku = $"hist-ok-{tag}", name = "Fine" },
+            new { sku = $"HIST-OK-{tag}", name = "Duplicate in file" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var after = await ImportHistoryAsync(client);
+        Assert.Equal(before, after.Count);
+        Assert.DoesNotContain(after, i => i.FileName == $"bad-{tag}.xlsx");
+    }
+
+    [Fact]
+    public async Task Import_history_lists_newest_first()
+    {
+        var client = await factory.LoggedInAsManagerAsync();
+        var tag = Json.Unique();
+
+        var first = await (await ImportFileAsync(client, $"first-{tag}.xlsx", new { sku = $"hist-1-{tag}", name = "One" })).ReadAsync<ImportResponse>();
+        factory.Clock.Advance(TimeSpan.FromMinutes(5));
+        var second = await (await ImportFileAsync(client, $"second-{tag}.xlsx", new { sku = $"hist-2-{tag}", name = "Two" })).ReadAsync<ImportResponse>();
+
+        var ids = (await ImportHistoryAsync(client)).Select(i => i.Id).ToList();
+        Assert.True(ids.IndexOf(second.ImportId) < ids.IndexOf(first.ImportId));
+    }
+
+    [Fact]
+    public async Task Import_history_is_manager_only()
+    {
+        var employee = await factory.CreateEmployeeAsync();
+        var asEmployee = await factory.LoggedInAsync(employee.Email!, TestUsers.DefaultPassword);
+        var anonymous = factory.CreateApiClient();
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await asEmployee.GetAsync("/api/products/imports")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/products/imports")).StatusCode);
+    }
+
     [Fact]
     public async Task Import_is_manager_only()
     {

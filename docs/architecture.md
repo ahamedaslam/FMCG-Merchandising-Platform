@@ -74,7 +74,7 @@ FieldOps/
 │  ├─ phase6-verification.md     End-to-end verification results
 │  └─ project-summary.md         Features, known limitations, future improvements
 ├─ src/
-│  ├─ FieldOps.Domain/Entities/  Store, Product, Visit (+ checks, issues), enums, rules
+│  ├─ FieldOps.Domain/Entities/  Store, Product, ProductImport, Visit (+ checks, issues), enums, rules
 │  └─ FieldOps.Api/
 │     ├─ Program.cs              Composition root: services, middleware pipeline, seeding
 │     ├─ Common/                 CurrentUser, BusinessClock (Riyadh "today"), CSRF middleware,
@@ -106,6 +106,7 @@ erDiagram
   ASP_NET_USERS ||--o{ VISITS : "is assigned (employee_id)"
   ASP_NET_USERS ||--o{ VISITS : "created (created_by_id)"
   ASP_NET_USERS |o--o{ VISITS : "cancelled (cancelled_by_id)"
+  ASP_NET_USERS ||--o{ PRODUCT_IMPORTS : "imported (imported_by_id)"
   STORES ||--o{ VISITS : "is visited in"
   VISITS ||--|{ VISIT_PRODUCT_CHECKS : "must check"
   PRODUCTS ||--o{ VISIT_PRODUCT_CHECKS : "is checked in"
@@ -143,6 +144,13 @@ erDiagram
     varchar brand
     varchar category
     boolean is_active
+  }
+  PRODUCT_IMPORTS {
+    int id PK
+    varchar file_name "optional"
+    int row_count
+    uuid imported_by_id FK
+    timestamptz imported_at
   }
   VISITS {
     int id PK

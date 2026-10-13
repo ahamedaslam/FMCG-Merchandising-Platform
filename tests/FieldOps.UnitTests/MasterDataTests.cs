@@ -63,4 +63,34 @@ public class MasterDataTests
     {
         Assert.Throws<BusinessRuleException>(() => new Product(sku, name, null, null));
     }
+
+    [Fact]
+    public void ProductImport_trims_the_file_name_and_keeps_who_when_and_how_many()
+    {
+        var who = Guid.NewGuid();
+        var when = new DateTimeOffset(2026, 10, 13, 9, 0, 0, TimeSpan.Zero);
+
+        var import = new ProductImport("  products.xlsx ", 12, who, when);
+
+        Assert.Equal("products.xlsx", import.FileName);
+        Assert.Equal(12, import.RowCount);
+        Assert.Equal(who, import.ImportedById);
+        Assert.Equal(when, import.ImportedAt);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public void ProductImport_blank_file_name_becomes_null(string? fileName)
+    {
+        Assert.Null(new ProductImport(fileName, 1, Guid.NewGuid(), DateTimeOffset.UnixEpoch).FileName);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void ProductImport_needs_at_least_one_row(int rowCount)
+    {
+        Assert.Throws<BusinessRuleException>(() => new ProductImport("a.xlsx", rowCount, Guid.NewGuid(), DateTimeOffset.UnixEpoch));
+    }
 }

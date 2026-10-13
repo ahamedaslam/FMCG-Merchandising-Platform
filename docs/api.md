@@ -265,19 +265,20 @@ Body: `ImportProductsRequest`
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | `rows` | array of `CreateProductRequest` | yes | 1 to 1000 rows. Each row has `sku`, `name`, `brand`, `category` (same rules as a single create) |
+| `fileName` | string |  | The Excel file the rows came from (max 255 characters). Saved in the import history |
 
-Result: `ImportProductsResult` with `created`, the number of products saved.
+Result: `ImportProductsResult` with `created` (the number of products saved) and `importId` (the id of its import-history record).
 
 Example request and response:
 
 ```json
-{ "rows": [
+{ "fileName": "products.xlsx", "rows": [
   { "sku": "juice-1l", "name": "Orange Juice 1L", "brand": "Sunvale", "category": "Beverages" },
   { "sku": "water-500", "name": "Mineral Water 500ml" } ] }
 ```
 
 ```json
-{ "created": 2 }
+{ "created": 2, "importId": 7 }
 ```
 
 Responses:
@@ -289,6 +290,23 @@ Error keys in a **400** are `Rows[i].Field`, where `i` is the **0-based** index 
 - `Rows[1].Name`: the name is missing
 - `Rows[2].Sku`: invalid characters, appears more than once in the file (the message says which
   row it first appeared at), or a product with that SKU already exists
+
+A successful import also writes one line of import history, in the same transaction as the products.
+Who imported and when come from the server (the signed-in manager and the server clock), never from
+the request. A failed import saves nothing, so it leaves no history line.
+
+### `GET /api/products/imports`
+
+Lists past product imports (file name, who, when, how many rows), newest first.
+
+Query: `Page` (integer), `PageSize` (integer)
+
+Each item (`ProductImportDto`): `id`, `fileName` (null if none was sent), `rowCount`, `importedAt`,
+`importedById`, `importedByName`.
+
+Responses:
+- **200** OK
+- **400** Bad Request
 
 ### `GET /api/products/{id}`
 

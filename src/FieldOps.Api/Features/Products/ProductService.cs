@@ -5,7 +5,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FieldOps.Api.Features.Products;
 
-public class ProductService(AppDbContext db, ILogger<ProductService> logger)
+public class ProductService(
+    AppDbContext db,
+    ICurrentUser currentUser,
+    IBusinessClock clock,
+    ILogger<ProductService> logger)
 {
     public async Task<PagedResult<ProductDto>> ListAsync(ProductListQuery query, CancellationToken ct)
     {
@@ -97,12 +101,24 @@ public class ProductService(AppDbContext db, ILogger<ProductService> logger)
         if (errors.Count > 0)
             throw new RequestValidationException(errors.ToDictionary(e => e.Key, e => e.Value.ToArray()));
 
+        // The history record is saved WITH the products: no record without products, no products without a record.
+        var import = new ProductImport(request.FileName, products.Count, currentUser.Id, clock.UtcNow);
         db.Products.AddRange(products);
+        db.ProductImports.Add(import);
         await db.SaveChangesAsync(ct); // one SaveChanges = one transaction
 
-        logger.LogInformation("{Count} products imported", products.Count);
-        return new ImportProductsResult(products.Count);
+        logger.LogInformation("{Count} products imported by {UserId} (import {ImportId})",
+            products.Count, currentUser.Id, import.Id);
+        return new ImportProductsResult(products.Count, import.Id);
     }
+
+    /// <summary>Import history, newest first.</summary>
+    public async Task<PagedResult<ProductImportDto>> ListImportsAsync(PageQuery query, CancellationToken ct) =>
+        await (from i in db.ProductImports.AsNoTracking()
+               join u in db.Users on i.ImportedById equals u.Id
+               orderby i.ImportedAt descending, i.Id descending
+               select new ProductImportDto(i.Id, i.FileName, i.RowCount, i.ImportedAt, u.Id, u.FullName))
+            .ToPagedResultAsync(query, ct);
 
     public async Task<ProductDto> UpdateAsync(int id, UpdateProductRequest request, CancellationToken ct)
     {

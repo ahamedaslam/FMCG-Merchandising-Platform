@@ -116,6 +116,9 @@ What was delivered, what it doesn't do yet, and what to build next.
 - **Product import is API-only for now.** `POST /api/products/import` accepts up to 1000 rows as JSON
   (all or nothing), but there is no screen or Excel upload in the web app yet. It only creates new
   products; it never updates existing ones, and a SKU that already exists rejects the whole import.
+  Each successful import is recorded in the import history (`GET /api/products/imports`: file name,
+  who, when, row count). Products are not linked to the import that created them, and the file itself
+  is not stored.
 - **Single business time zone** (`Business:TimeZone`, Asia/Riyadh by default) for "today" and
   "overdue".
 - **No offline mode.** The employee needs a connection to save each product check.
