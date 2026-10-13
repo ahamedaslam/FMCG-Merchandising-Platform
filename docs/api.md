@@ -253,6 +253,43 @@ Responses:
 - **400** Missing or invalid fields.
 - **409** The SKU already exists (ignoring case).
 
+### `POST /api/products/import`
+
+Creates many active products at once (all or nothing). Max 1000 rows.
+
+The server checks every row and saves all of them in one transaction, or saves nothing and returns
+every problem together. Each row follows the same rules as `POST /api/products`.
+
+Body: `ImportProductsRequest`
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `rows` | array of `CreateProductRequest` | yes | 1 to 1000 rows. Each row has `sku`, `name`, `brand`, `category` (same rules as a single create) |
+
+Result: `ImportProductsResult` with `created`, the number of products saved.
+
+Example request and response:
+
+```json
+{ "rows": [
+  { "sku": "juice-1l", "name": "Orange Juice 1L", "brand": "Sunvale", "category": "Beverages" },
+  { "sku": "water-500", "name": "Mineral Water 500ml" } ] }
+```
+
+```json
+{ "created": 2 }
+```
+
+Responses:
+- **200** All rows were created.
+- **400** One or more rows are invalid, duplicated in the file, or the SKU already exists. Nothing was saved.
+
+Error keys in a **400** are `Rows[i].Field`, where `i` is the **0-based** index into `rows`
+(the first row is `Rows[0]`). Examples:
+- `Rows[1].Name`: the name is missing
+- `Rows[2].Sku`: invalid characters, appears more than once in the file (the message says which
+  row it first appeared at), or a product with that SKU already exists
+
 ### `GET /api/products/{id}`
 
 Gets one product.
