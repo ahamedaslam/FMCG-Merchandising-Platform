@@ -10,6 +10,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider c
 {
     public DbSet<Store> Stores => Set<Store>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductImport> ProductImports => Set<ProductImport>();
     public DbSet<Visit> Visits => Set<Visit>();
     public DbSet<VisitProductCheck> VisitProductChecks => Set<VisitProductCheck>();
     public DbSet<VisitIssue> VisitIssues => Set<VisitIssue>();

@@ -52,6 +52,13 @@ public class ProductsController(ProductService products) : ControllerBase
     public Task<ImportProductsResult> Import(ImportProductsRequest request, CancellationToken ct) =>
         products.ImportAsync(request, ct);
 
+    /// <summary>Lists past product imports (file name, who, when, how many rows), newest first.</summary>
+    [HttpGet("imports")]
+    [ProducesResponseType<PagedResult<ProductImportDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public Task<PagedResult<ProductImportDto>> ListImports([FromQuery] PageQuery query, CancellationToken ct) =>
+        products.ListImportsAsync(query, ct);
+
     /// <summary>Updates name, brand and category. The SKU cannot be changed.</summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType<ProductDto>(StatusCodes.Status200OK)]

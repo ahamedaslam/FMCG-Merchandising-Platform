@@ -17,7 +17,10 @@ public record ProductResponse(
     int Id, string Sku, string Name, string? Brand, string? Category,
     bool IsActive, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
 
-public record ImportResponse(int Created);
+public record ImportResponse(int Created, int ImportId);
+
+public record ProductImportResponse(
+    int Id, string? FileName, int RowCount, DateTimeOffset ImportedAt, Guid ImportedById, string ImportedByName);
 
 public record EmployeeResponse(
     Guid Id, string FullName, string Email, string? PhoneNumber,

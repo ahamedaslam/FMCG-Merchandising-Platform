@@ -49,10 +49,23 @@ public record ImportProductsRequest
     /// <summary>1 to 1000 rows. All rows are saved, or none are.</summary>
     [Required, MinLength(1), MaxLength(1000)]
     public IReadOnlyList<CreateProductRequest> Rows { get; init; } = [];
+
+    /// <summary>The name of the Excel file the rows came from. Optional; shown in the import history.</summary>
+    [MaxLength(255)]
+    public string? FileName { get; init; }
 }
 
-/// <summary>How many products an import created.</summary>
-public record ImportProductsResult(int Created);
+/// <summary>How many products an import created, and the id of its import-history record.</summary>
+public record ImportProductsResult(int Created, int ImportId);
+
+/// <summary>One line of import history. Who and when come from the server, never from the request.</summary>
+public record ProductImportDto(
+    int Id,
+    string? FileName,
+    int RowCount,
+    DateTimeOffset ImportedAt,
+    Guid ImportedById,
+    string ImportedByName);
 
 /// <summary>No SKU here on purpose: past reports refer to it.</summary>
 public record UpdateProductRequest

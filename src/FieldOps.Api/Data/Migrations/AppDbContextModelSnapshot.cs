@@ -187,6 +187,47 @@ namespace FieldOps.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FieldOps.Domain.Entities.ProductImport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<DateTimeOffset>("ImportedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("imported_at");
+
+                    b.Property<Guid>("ImportedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("imported_by_id");
+
+                    b.Property<int>("RowCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("row_count");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_imports");
+
+                    b.HasIndex("ImportedAt")
+                        .HasDatabaseName("ix_product_imports_imported_at");
+
+                    b.HasIndex("ImportedById")
+                        .HasDatabaseName("ix_product_imports_imported_by_id");
+
+                    b.ToTable("product_imports", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_product_imports_row_count", "row_count > 0");
+                        });
+                });
+
             modelBuilder.Entity("FieldOps.Domain.Entities.Store", b =>
                 {
                     b.Property<int>("Id")
@@ -624,6 +665,16 @@ namespace FieldOps.Api.Data.Migrations
                         .HasName("pk_asp_net_user_tokens");
 
                     b.ToTable("asp_net_user_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("FieldOps.Domain.Entities.ProductImport", b =>
+                {
+                    b.HasOne("FieldOps.Api.Data.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ImportedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_imports_asp_net_users_imported_by_id");
                 });
 
             modelBuilder.Entity("FieldOps.Domain.Entities.Visit", b =>
