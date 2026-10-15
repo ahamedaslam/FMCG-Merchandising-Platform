@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { fakeApi, manager, renderApp, signedInAs } from '../../test/utils';
-import type { Product } from './api';
+import type { Product, ProductImport } from './api';
 
 const chips: Product = {
   id: 3, sku: 'SKU-CHIPS-150', name: 'Potato Chips 150g', brand: 'Crunchy', category: 'Snacks', isActive: true,
@@ -10,6 +10,9 @@ const chips: Product = {
 };
 const dates: Product = {
   ...chips, id: 4, sku: 'DATES-500', name: 'Sukkari Dates 500g', importId: 7, importFileName: 'october.xlsx',
+};
+const october: ProductImport = {
+  id: 7, fileName: 'october.xlsx', rowCount: 1, importedAt: '2026-10-12T09:30:00Z', importedById: manager.id, importedByName: manager.fullName,
 };
 const page = (items: Product[]) => ({ items, page: 1, pageSize: 20, totalCount: items.length, totalPages: 1 });
 
@@ -43,6 +46,7 @@ describe('ProductsPage', () => {
     const server = fakeApi({
       'GET /api/auth/me': signedInAs(manager),
       'GET /api/products': ({ url }) => ({ body: page(url.searchParams.get('importId') === '7' ? [dates] : [chips, dates]) }),
+      'GET /api/products/imports/7': () => ({ body: october }),
     });
     const { router } = renderApp('/products?import=7');
 
@@ -54,6 +58,30 @@ describe('ProductsPage', () => {
     await waitFor(() => expect(router.state.location.search).toBe(''));
     expect(await screen.findByText('Potato Chips 150g')).toBeInTheDocument();
     expect(screen.queryByText(/Showing only the products/)).not.toBeInTheDocument();
+  });
+
+  it('explains an import made before products were linked (no products, file name from the history)', async () => {
+    fakeApi({
+      'GET /api/auth/me': signedInAs(manager),
+      'GET /api/products': () => ({ body: page([]) }),
+      'GET /api/products/imports/2': () => ({ body: { ...october, id: 2, fileName: 'old.xlsx' } }),
+    });
+    renderApp('/products?import=2');
+
+    expect(await screen.findByText('No linked products for this import')).toBeInTheDocument();
+    expect(await screen.findByText('old.xlsx')).toBeInTheDocument();
+  });
+
+  it('says so when the import does not exist', async () => {
+    fakeApi({
+      'GET /api/auth/me': signedInAs(manager),
+      'GET /api/products': () => ({ body: page([]) }),
+      'GET /api/products/imports/99': () => ({ status: 404, body: { title: 'Not Found', status: 404 } }),
+    });
+    renderApp('/products?import=99');
+
+    expect(await screen.findByText('Import #99 was not found.')).toBeInTheDocument();
+    expect(screen.getByText('No products match these filters')).toBeInTheDocument();
   });
 
   it('edits a product without ever sending the SKU', async () => {

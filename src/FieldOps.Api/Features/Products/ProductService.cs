@@ -125,6 +125,14 @@ public class ProductService(
                select new ProductImportDto(i.Id, i.FileName, i.RowCount, i.ImportedAt, u.Id, u.FullName))
             .ToPagedResultAsync(query, ct);
 
+    public async Task<ProductImportDto> GetImportAsync(int id, CancellationToken ct) =>
+        await (from i in db.ProductImports.AsNoTracking()
+               join u in db.Users on i.ImportedById equals u.Id
+               where i.Id == id
+               select new ProductImportDto(i.Id, i.FileName, i.RowCount, i.ImportedAt, u.Id, u.FullName))
+            .SingleOrDefaultAsync(ct)
+        ?? throw new NotFoundException($"Product import {id} was not found.");
+
     public async Task<ProductDto> UpdateAsync(int id, UpdateProductRequest request, CancellationToken ct)
     {
         var product = await FindAsync(id, ct);

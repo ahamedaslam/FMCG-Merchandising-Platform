@@ -9,7 +9,9 @@ import { notifyError, notifySuccess } from '../../components/feedback';
 import { ActiveBadge, FormModal, Pager, SearchInput, StatusFilter} from '../../components/listing';
 import { isActiveParam, useListParams } from '../../components/listParams';
 import { ProductForm } from './ProductForm';
-import { useActivateProduct, useCreateProduct, useDeactivateProduct, useProducts, useUpdateProduct, type Product } from './api';
+import {
+  useActivateProduct, useCreateProduct, useDeactivateProduct, useProductImport, useProducts, useUpdateProduct, type Product,
+} from './api';
 
 const PAGE_SIZE = 20;
 
@@ -19,7 +21,9 @@ export function ProductsPage() {
   const products = useProducts({
     search: values.search, category: values.category, isActive: isActiveParam(values.status), importId, page, pageSize: PAGE_SIZE,
   });
-  const importFileName = products.data?.items[0]?.importFileName;
+  const importRecord = useProductImport(importId);
+  const importLabel = importRecord.data?.fileName ?? `import #${importId}`;
+  const onlyImportFilter = importId !== undefined && !values.search && !values.category && !values.status;
 
   const [editing, setEditing] = useState<Product | 'new' | null>(null);
   const create = useCreateProduct();
@@ -56,17 +60,25 @@ export function ProductsPage() {
 
       {importId !== undefined && (
         <Alert color="blue" variant="light" icon={<IconFileSpreadsheet size={18} />} mb="md">
-          Showing only the products created by the import of <b>{importFileName ?? `import #${importId}`}</b>.{' '}
+          {importRecord.isError
+            ? <>Import #{importId} was not found.</>
+            : <>Showing only the products created by the import of <b>{importLabel}</b>.</>}{' '}
           <Anchor component="button" size="sm" onClick={() => set({ import: '' })}>Show all products</Anchor>
         </Alert>
       )}
 
       {products.isPending ? <LoadingState /> : products.isError ? <ErrorState error={products.error} onRetry={() => void products.refetch()} /> : (
-        products.data.totalCount === 0 ? (
+        products.data.totalCount === 0 ? (onlyImportFilter && !importRecord.isError ? (
+          // Imports made before products were linked to their import (migration LinkProductsToImports).
+          <EmptyState title="No linked products for this import">
+            Imports made before products were linked to their import don't record which products they created.
+            Their products are still in the full list.
+          </EmptyState>
+        ) : (
           <EmptyState title={filtered ? 'No products match these filters' : 'No products yet'}>
             {filtered ? 'Try a different search or clear the filters.' : 'Add the products your team should check.'}
           </EmptyState>
-        ) : (
+        )) : (
           <>
             <Table.ScrollContainer minWidth={320}>
               <Table striped highlightOnHover verticalSpacing="sm" aria-label="Products">

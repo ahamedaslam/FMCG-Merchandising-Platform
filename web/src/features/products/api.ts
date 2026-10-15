@@ -82,6 +82,15 @@ export const useImportProducts = () =>
   useProductMutation((body: ImportProductsRequest) =>
     api<ImportProductsResult>('/api/products/import', { method: 'POST', body }));
 
+/** One import-history record (for its file name), only when an id is given. */
+export function useProductImport(id: number | undefined) {
+  return useQuery({
+    queryKey: ['products', 'imports', 'one', id] as const,
+    queryFn: ({ signal }) => api<ProductImport>(`/api/products/imports/${id}`, { signal }),
+    enabled: id !== undefined,
+  });
+}
+
 export function useProductImports(params: { page: number; pageSize: number }) {
   return useQuery({
     queryKey: productKeys.imports(params),

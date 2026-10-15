@@ -318,6 +318,25 @@ public class ProductTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task One_import_record_can_be_fetched_by_id()
+    {
+        var client = await factory.LoggedInAsManagerAsync();
+        var tag = Json.Unique();
+        var imported = await (await ImportFileAsync(client, $"one-{tag}.xlsx",
+            new { sku = $"one-a-{tag}", name = "One A" })).ReadAsync<ImportResponse>();
+
+        var record = await client.GetFromJsonAsync<ProductImportResponse>($"/api/products/imports/{imported.ImportId}", Json.Options);
+        var missing = await client.GetAsync("/api/products/imports/999999");
+        var employee = await factory.CreateEmployeeAsync();
+        var asEmployee = await factory.LoggedInAsync(employee.Email!, TestUsers.DefaultPassword);
+
+        Assert.Equal($"one-{tag}.xlsx", record!.FileName);
+        Assert.Equal(1, record.RowCount);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await asEmployee.GetAsync($"/api/products/imports/{imported.ImportId}")).StatusCode);
+    }
+
+    [Fact]
     public async Task Listing_by_an_unknown_or_invalid_import_id()
     {
         var client = await factory.LoggedInAsManagerAsync();

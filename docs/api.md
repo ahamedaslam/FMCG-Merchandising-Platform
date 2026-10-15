@@ -314,6 +314,14 @@ Responses:
 - **200** OK
 - **400** Bad Request
 
+### `GET /api/products/imports/{id}`
+
+Gets one import-history record (`ProductImportDto`, as above).
+
+Responses:
+- **200** OK
+- **404** No import with that id.
+
 ### `GET /api/products/{id}`
 
 Gets one product.
