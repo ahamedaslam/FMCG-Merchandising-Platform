@@ -298,7 +298,8 @@ public class ProductTests(ApiFactory factory)
         Assert.Null(single.ImportFileName);
 
         var fromFirst = await client.GetFromJsonAsync<Paged<ProductResponse>>($"/api/products?importId={first.ImportId}", Json.Options);
-        Assert.Equal([$"LINK-A-{tag}", $"LINK-B-{tag}"], fromFirst!.Items.Select(p => p.Sku).Order());
+        Assert.Equal([$"LINK-A-{tag}".ToUpperInvariant(), $"LINK-B-{tag}".ToUpperInvariant()],
+            fromFirst!.Items.Select(p => p.Sku).Order());
         Assert.All(fromFirst.Items, p =>
         {
             Assert.Equal(first.ImportId, p.ImportId);
