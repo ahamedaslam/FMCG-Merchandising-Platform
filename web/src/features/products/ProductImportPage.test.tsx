@@ -84,6 +84,7 @@ describe('ProductImportPage', () => {
     });
     const historyTable = await screen.findByRole('table', { name: 'Import history' });
     expect(within(historyTable).getByText('products.xlsx')).toBeInTheDocument();
+    expect(within(historyTable).getByRole('link', { name: 'View products from products.xlsx' })).toHaveAttribute('href', '/products?import=7');
     expect(screen.queryByRole('table', { name: 'Rows to import' })).not.toBeInTheDocument();
   });
 

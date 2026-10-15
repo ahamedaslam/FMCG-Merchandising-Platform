@@ -18,6 +18,13 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         builder.HasIndex(p => p.Sku).IsUnique().HasDatabaseName("ux_products_sku");
 
+        // Imports are never deleted; the index serves "products from import N".
+        builder.HasOne(p => p.Import)
+            .WithMany()
+            .HasForeignKey(p => p.ImportId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(p => p.ImportId);
+
         builder.ToTable(t =>
         {
             t.HasCheckConstraint("ck_products_sku_not_blank", "length(btrim(sku)) > 0");

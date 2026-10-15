@@ -56,6 +56,18 @@ public class MasterDataTests
         Assert.Equal("New", product.Name);
     }
 
+    [Fact]
+    public void Product_is_linked_to_its_import_once_and_for_good()
+    {
+        var import = new ProductImport("products.xlsx", 1, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        var product = new Product("SKU-1", "Imported", null, null);
+
+        product.CreatedBy(import);
+
+        Assert.Same(import, product.Import);
+        Assert.Throws<BusinessRuleException>(() => product.CreatedBy(import));
+    }
+
     [Theory]
     [InlineData("", "Name")]
     [InlineData("SKU-1", " ")]

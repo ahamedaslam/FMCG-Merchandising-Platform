@@ -12,6 +12,9 @@ export interface Product {
   isActive: boolean;
   createdAt: IsoInstant;
   updatedAt: IsoInstant;
+  /** The Excel import that created it; null when it was created on its own. */
+  importId: number | null;
+  importFileName: string | null;
 }
 
 export interface CreateProductRequest { sku: string; name: string; brand: string | null; category: string | null }
@@ -36,6 +39,7 @@ export interface ProductListParams {
   search?: string;
   category?: string;
   isActive?: boolean;
+  importId?: number;
   page?: number;
   pageSize?: number;
 }

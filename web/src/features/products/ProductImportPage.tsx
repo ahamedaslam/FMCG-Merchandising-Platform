@@ -1,4 +1,6 @@
-import { Alert, Badge, Button, Code, FileButton, Group, List, Paper, Stack, Switch, Table, Text, Title } from '@mantine/core';
+import {
+  Alert, Anchor, Badge, Button, Code, FileButton, Group, List, Paper, Stack, Switch, Table, Text, Title, VisuallyHidden,
+} from '@mantine/core';
 import { IconAlertCircle, IconArrowLeft, IconFileSpreadsheet, IconUpload } from '@tabler/icons-react';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -187,6 +189,7 @@ function ImportHistory() {
                     <Table.Th>Rows</Table.Th>
                     <Table.Th visibleFrom="sm">Imported by</Table.Th>
                     <Table.Th>Date</Table.Th>
+                    <Table.Th><VisuallyHidden>Products</VisuallyHidden></Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -196,6 +199,12 @@ function ImportHistory() {
                       <Table.Td>{i.rowCount}</Table.Td>
                       <Table.Td visibleFrom="sm">{i.importedByName}</Table.Td>
                       <Table.Td>{formatDateTime(i.importedAt)}</Table.Td>
+                      <Table.Td>
+                        <Anchor component={Link} to={`/products?import=${i.id}`} size="sm"
+                          aria-label={`View products from ${i.fileName ?? `import #${i.id}`}`}>
+                          View products
+                        </Anchor>
+                      </Table.Td>
                     </Table.Tr>
                   ))}
                 </Table.Tbody>

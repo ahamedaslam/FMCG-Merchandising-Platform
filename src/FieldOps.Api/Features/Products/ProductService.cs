@@ -33,6 +33,9 @@ public class ProductService(
         if (query.IsActive is not null)
             products = products.Where(p => p.IsActive == query.IsActive);
 
+        if (query.ImportId is not null)
+            products = products.Where(p => p.ImportId == query.ImportId);
+
         return await products
             .OrderBy(p => p.Name).ThenBy(p => p.Sku)
             .Select(ProductDto.Projection)
@@ -102,7 +105,9 @@ public class ProductService(
             throw new RequestValidationException(errors.ToDictionary(e => e.Key, e => e.Value.ToArray()));
 
         // The history record is saved WITH the products: no record without products, no products without a record.
+        // Each product also remembers its import, so the history can list "the products from this file".
         var import = new ProductImport(request.FileName, products.Count, currentUser.Id, clock.UtcNow);
+        products.ForEach(p => p.CreatedBy(import));
         db.Products.AddRange(products);
         db.ProductImports.Add(import);
         await db.SaveChangesAsync(ct); // one SaveChanges = one transaction
@@ -153,6 +158,7 @@ public class ProductService(
     }
 
     private async Task<Product> FindAsync(int id, CancellationToken ct) =>
-        await db.Products.SingleOrDefaultAsync(p => p.Id == id, ct)
+        await db.Products.Include(p => p.Import).SingleOrDefaultAsync(p => p.Id == id, ct) // Import: for ImportFileName
+
         ?? throw new NotFoundException($"Product {id} was not found.");
 }

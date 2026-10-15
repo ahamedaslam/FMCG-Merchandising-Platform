@@ -12,6 +12,10 @@ public class Product : ITimestamped
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 
+    /// <summary>The Excel import that created this product; null when it was created on its own.</summary>
+    public int? ImportId { get; private set; }
+    public ProductImport? Import { get; private set; }
+
     private Product() { } // for EF Core
 
     public Product(string sku, string name, string? brand, string? category)
@@ -33,6 +37,14 @@ public class Product : ITimestamped
         Name = name.Trim();
         Brand = string.IsNullOrWhiteSpace(brand) ? null : brand.Trim();
         Category = string.IsNullOrWhiteSpace(category) ? null : category.Trim();
+    }
+
+    /// <summary>Only while the product is being created: where a product came from never changes.</summary>
+    public void CreatedBy(ProductImport import)
+    {
+        if (Id != 0 || Import is not null)
+            throw new BusinessRuleException("Only a new product can be linked to its import.");
+        Import = import;
     }
 
     public void Activate() => IsActive = true;

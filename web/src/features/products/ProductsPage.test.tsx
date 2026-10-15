@@ -6,7 +6,10 @@ import type { Product } from './api';
 
 const chips: Product = {
   id: 3, sku: 'SKU-CHIPS-150', name: 'Potato Chips 150g', brand: 'Crunchy', category: 'Snacks', isActive: true,
-  createdAt: '2026-10-09T12:00:00Z', updatedAt: '2026-10-09T12:00:00Z',
+  createdAt: '2026-10-09T12:00:00Z', updatedAt: '2026-10-09T12:00:00Z', importId: null, importFileName: null,
+};
+const dates: Product = {
+  ...chips, id: 4, sku: 'DATES-500', name: 'Sukkari Dates 500g', importId: 7, importFileName: 'october.xlsx',
 };
 const page = (items: Product[]) => ({ items, page: 1, pageSize: 20, totalCount: items.length, totalPages: 1 });
 
@@ -24,6 +27,33 @@ describe('ProductsPage', () => {
 
     expect(await within(dialog).findByText(/SKU may contain letters, digits/)).toBeInTheDocument();
     expect(server.calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it('marks imported products and links them to their import', async () => {
+    fakeApi({ 'GET /api/auth/me': signedInAs(manager), 'GET /api/products': () => ({ body: page([chips, dates]) }) });
+    renderApp('/products');
+
+    const badge = await screen.findByRole('link', { name: 'Imported from october.xlsx' });
+    expect(badge).toHaveAttribute('href', '/products?import=7');
+    expect(within(screen.getByRole('row', { name: /Sukkari Dates/ })).getByText('Imported')).toBeInTheDocument();
+    expect(within(screen.getByRole('row', { name: /Potato Chips/ })).queryByText('Imported')).not.toBeInTheDocument();
+  });
+
+  it('?import=7 lists only that import, and "Show all products" clears it', async () => {
+    const server = fakeApi({
+      'GET /api/auth/me': signedInAs(manager),
+      'GET /api/products': ({ url }) => ({ body: page(url.searchParams.get('importId') === '7' ? [dates] : [chips, dates]) }),
+    });
+    const { router } = renderApp('/products?import=7');
+
+    expect(await screen.findByText('october.xlsx')).toBeInTheDocument();
+    expect(screen.getByText(/Showing only the products created by the import of/)).toBeInTheDocument();
+    expect(server.calls.some((c) => c.path.startsWith('/api/products?') && c.path.includes('importId=7'))).toBe(true);
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Show all products' }));
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    expect(await screen.findByText('Potato Chips 150g')).toBeInTheDocument();
+    expect(screen.queryByText(/Showing only the products/)).not.toBeInTheDocument();
   });
 
   it('edits a product without ever sending the SKU', async () => {

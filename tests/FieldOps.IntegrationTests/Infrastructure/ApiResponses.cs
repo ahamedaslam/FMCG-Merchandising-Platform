@@ -15,7 +15,7 @@ public record DeactivateStoreResult(StoreResponse Store, int OpenVisitCount);
 
 public record ProductResponse(
     int Id, string Sku, string Name, string? Brand, string? Category,
-    bool IsActive, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+    bool IsActive, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, int? ImportId, string? ImportFileName);
 
 public record ImportResponse(int Created, int ImportId);
 

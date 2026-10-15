@@ -14,7 +14,8 @@ What was delivered, what it doesn't do yet, and what to build next.
   **Import from Excel** (Products → Import from Excel): pick an `.xlsx` file (first sheet, headings
   Sku, Name, Brand, Category; up to 1000 rows, 2 MB). The browser shows a preview with the problems
   in each row; the server checks every row again and saves all of them or none. The page also lists
-  the import history (file, rows, who, when).
+  the import history (file, rows, who, when). Imported products carry an **Imported** badge in the
+  product list; the badge, and "View products" in the history, list just the products from that import.
 - **Field employees:** register with an initial password, edit, reset the password, activate and
   deactivate. A deactivated employee can't sign in, and any open session ends within about 1 minute.
 - **Visits:**
@@ -120,7 +121,7 @@ What was delivered, what it doesn't do yet, and what to build next.
 - **Product import only creates products.** It never updates existing ones: a SKU that already
   exists rejects the whole import. Only `.xlsx` is accepted (not `.xls` or CSV). The Excel file is
   read in the browser and never uploaded or stored; only its name goes into the import history.
-  Products are not linked to the import that created them.
+  Products imported before the import link existed (migration `LinkProductsToImports`) show no badge.
 - **Single business time zone** (`Business:TimeZone`, Asia/Riyadh by default) for "today" and
   "overdue".
 - **No offline mode.** The employee needs a connection to save each product check.

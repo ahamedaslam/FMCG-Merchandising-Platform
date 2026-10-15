@@ -26,9 +26,14 @@ test('manager imports products from an Excel file and sees it in the history', a
   await expect(page.getByText('2 products imported.')).toBeVisible();
   await expect(page.getByRole('table', { name: 'Import history' }).getByRole('row', { name: new RegExp(fileName) })).toBeVisible();
 
-  // The products are really there, SKU upper-cased by the server.
-  await page.getByRole('link', { name: 'Back to products' }).click();
-  await page.getByLabel('Search').fill(`E2E-IMP-${id}`);
+  // "View products" lists exactly this import's products, SKUs upper-cased by the server, marked Imported.
+  await page.getByRole('link', { name: `View products from ${fileName}` }).click();
+  await expect(page).toHaveURL(/\/products\?import=\d+$/);
+  await expect(page.getByText(`Showing only the products created by the import of ${fileName}.`)).toBeVisible();
   await expect(page.getByText('Showing 1–2 of 2')).toBeVisible();
-  await expect(page.getByRole('row', { name: new RegExp(`E2E-IMP-${id}-2`) })).toBeVisible();
+  const row = page.getByRole('row', { name: new RegExp(`E2E-IMP-${id}-2`) });
+  await expect(row.getByRole('link', { name: `Imported from ${fileName}` })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Show all products' }).click();
+  await expect(page).toHaveURL(/\/products$/);
 });

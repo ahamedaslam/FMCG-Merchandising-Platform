@@ -1,4 +1,4 @@
-import { ActionIcon, Anchor, Button, Code, Group, Menu, Table, Text, VisuallyHidden } from '@mantine/core';
+import { ActionIcon, Alert, Anchor, Badge, Button, Code, Group, Menu, Table, Text, Tooltip, VisuallyHidden } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { IconDots, IconFileSpreadsheet, IconPencil, IconPlayerPause, IconPlayerPlay, IconPlus } from '@tabler/icons-react';
 import { useState } from 'react';
@@ -14,17 +14,19 @@ import { useActivateProduct, useCreateProduct, useDeactivateProduct, useProducts
 const PAGE_SIZE = 20;
 
 export function ProductsPage() {
-  const { values, page, set } = useListParams(['search', 'category', 'status'] as const);
+  const { values, page, set } = useListParams(['search', 'category', 'status', 'import'] as const);
+  const importId = Number(values.import) || undefined; // ?import=7: the products from one Excel import
   const products = useProducts({
-    search: values.search, category: values.category, isActive: isActiveParam(values.status), page, pageSize: PAGE_SIZE,
+    search: values.search, category: values.category, isActive: isActiveParam(values.status), importId, page, pageSize: PAGE_SIZE,
   });
+  const importFileName = products.data?.items[0]?.importFileName;
 
   const [editing, setEditing] = useState<Product | 'new' | null>(null);
   const create = useCreateProduct();
   const update = useUpdateProduct();
   const activate = useActivateProduct();
   const deactivate = useDeactivateProduct();
-  const filtered = Boolean(values.search || values.category || values.status);
+  const filtered = Boolean(values.search || values.category || values.status || importId);
 
   const confirmDeactivate = (p: Product) =>
     modals.openConfirmModal({
@@ -52,6 +54,13 @@ export function ProductsPage() {
         <StatusFilter value={values.status} onChange={(status) => set({ status })} />
       </Group>
 
+      {importId !== undefined && (
+        <Alert color="blue" variant="light" icon={<IconFileSpreadsheet size={18} />} mb="md">
+          Showing only the products created by the import of <b>{importFileName ?? `import #${importId}`}</b>.{' '}
+          <Anchor component="button" size="sm" onClick={() => set({ import: '' })}>Show all products</Anchor>
+        </Alert>
+      )}
+
       {products.isPending ? <LoadingState /> : products.isError ? <ErrorState error={products.error} onRetry={() => void products.refetch()} /> : (
         products.data.totalCount === 0 ? (
           <EmptyState title={filtered ? 'No products match these filters' : 'No products yet'}>
@@ -75,7 +84,17 @@ export function ProductsPage() {
                   {products.data.items.map((p) => (
                     <Table.Tr key={p.id}>
                       <Table.Td><Code>{p.sku}</Code></Table.Td>
-                      <Table.Td fw={500}>{p.name}</Table.Td>
+                      <Table.Td fw={500}>
+                        {p.name}
+                        {p.importId !== null && (
+                          <Tooltip label={`From ${p.importFileName ?? `import #${p.importId}`}: click to see that import's products`} withArrow>
+                            <Badge component={Link} to={`/products?import=${p.importId}`} ml="xs" size="sm" variant="light" color="blue"
+                              style={{ cursor: 'pointer' }} aria-label={`Imported from ${p.importFileName ?? `import #${p.importId}`}`}>
+                              Imported
+                            </Badge>
+                          </Tooltip>
+                        )}
+                      </Table.Td>
                       <Table.Td visibleFrom="sm">{p.brand ?? '—'}</Table.Td>
                       <Table.Td visibleFrom="sm">{p.category ?? '—'}</Table.Td>
                       <Table.Td><ActiveBadge active={p.isActive} /></Table.Td>

@@ -5,6 +5,8 @@ using FieldOps.Domain.Entities;
 
 namespace FieldOps.Api.Features.Products;
 
+/// <param name="ImportId">The Excel import that created the product; null when it was created on its own.</param>
+/// <param name="ImportFileName">That import's file name, if one was given.</param>
 public record ProductDto(
     int Id,
     string Sku,
@@ -13,10 +15,13 @@ public record ProductDto(
     string? Category,
     bool IsActive,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt)
+    DateTimeOffset UpdatedAt,
+    int? ImportId,
+    string? ImportFileName)
 {
     public static readonly Expression<Func<Product, ProductDto>> Projection = p => new ProductDto(
-        p.Id, p.Sku, p.Name, p.Brand, p.Category, p.IsActive, p.CreatedAt, p.UpdatedAt);
+        p.Id, p.Sku, p.Name, p.Brand, p.Category, p.IsActive, p.CreatedAt, p.UpdatedAt,
+        p.ImportId, p.Import != null ? p.Import.FileName : null);
 
     private static readonly Func<Product, ProductDto> Map = Projection.Compile();
 
@@ -91,4 +96,8 @@ public class ProductListQuery : PageQuery
     public string? Category { get; init; }
 
     public bool? IsActive { get; init; }
+
+    /// <summary>Only the products created by this import (an id from the import history).</summary>
+    [Range(1, int.MaxValue)]
+    public int? ImportId { get; init; }
 }
