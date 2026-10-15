@@ -2,19 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Group, SimpleGrid, Stack, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import type { z } from 'zod';
 import { applyServerErrors } from '../../api/forms';
 import { FormError } from '../../components/FormError';
-import { optionalText, orNull, requiredText } from '../../components/validation';
+import { orNull } from '../../components/validation';
 import type { CreateProductRequest, Product } from './api';
+import { productSchema as schema } from './rules';
 
-const schema = z.object({
-  // Same rule as the API: letters, digits, '.', '-', '_'; must start with a letter or digit.
-  sku: requiredText('SKU', 50).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, "SKU may contain letters, digits, '.', '-' and '_' only."),
-  name: requiredText('Product name', 150),
-  brand: optionalText('Brand', 100),
-  category: optionalText('Category', 100),
-});
 type FormValues = z.infer<typeof schema>;
 const fields = ['sku', 'name', 'brand', 'category'] as const;
 

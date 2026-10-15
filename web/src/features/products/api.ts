@@ -18,6 +18,20 @@ export interface CreateProductRequest { sku: string; name: string; brand: string
 /** No SKU: it cannot change once reports refer to it. */
 export interface UpdateProductRequest { name: string; brand: string | null; category: string | null }
 
+/** All or nothing: the server saves every row or none (ImportProductsRequest). */
+export interface ImportProductsRequest { fileName: string | null; rows: CreateProductRequest[] }
+export interface ImportProductsResult { created: number; importId: number }
+
+/** Mirrors ProductImportDto: one line of import history. */
+export interface ProductImport {
+  id: number;
+  fileName: string | null;
+  rowCount: number;
+  importedAt: IsoInstant;
+  importedById: string;
+  importedByName: string;
+}
+
 export interface ProductListParams {
   search?: string;
   category?: string;
@@ -29,6 +43,8 @@ export interface ProductListParams {
 export const productKeys = {
   all: ['products'] as const,
   list: (params: ProductListParams) => ['products', 'list', params] as const,
+  // Under 'products', so every product mutation (an import included) also refreshes the history.
+  imports: (params: { page: number; pageSize: number }) => ['products', 'imports', params] as const,
 };
 
 export function useProducts(params: ProductListParams, options: { enabled?: boolean } = {}) {
@@ -57,3 +73,15 @@ export const useActivateProduct = () =>
 
 export const useDeactivateProduct = () =>
   useProductMutation((id: number) => api<Product>(`/api/products/${id}/deactivate`, { method: 'POST' }));
+
+export const useImportProducts = () =>
+  useProductMutation((body: ImportProductsRequest) =>
+    api<ImportProductsResult>('/api/products/import', { method: 'POST', body }));
+
+export function useProductImports(params: { page: number; pageSize: number }) {
+  return useQuery({
+    queryKey: productKeys.imports(params),
+    queryFn: ({ signal }) => api<Paged<ProductImport>>('/api/products/imports', { query: { ...params }, signal }),
+    placeholderData: keepPreviousData,
+  });
+}

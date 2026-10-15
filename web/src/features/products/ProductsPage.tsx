@@ -1,7 +1,8 @@
 import { ActionIcon, Button, Code, Group, Menu, Table, Text, VisuallyHidden } from '@mantine/core';
 import { modals } from '@mantine/modals';
-import { IconDots, IconPencil, IconPlayerPause, IconPlayerPlay, IconPlus } from '@tabler/icons-react';
+import { IconDots, IconFileSpreadsheet, IconPencil, IconPlayerPause, IconPlayerPlay, IconPlus } from '@tabler/icons-react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { PageHeader } from '../../components/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '../../components/QueryStates';
 import { notifyError, notifySuccess } from '../../components/feedback';
@@ -39,7 +40,10 @@ export function ProductsPage() {
       <PageHeader
         title="Products"
         description="The client's product master: what field employees check on the shelf."
-        actions={<Button leftSection={<IconPlus size={16} />} onClick={() => setEditing('new')}>New product</Button>}
+        actions={<>
+          <Button component={Link} to="/products/import" variant="default" leftSection={<IconFileSpreadsheet size={16} />}>Import from Excel</Button>
+          <Button leftSection={<IconPlus size={16} />} onClick={() => setEditing('new')}>New product</Button>
+        </>}
       />
 
       <Group mb="md" align="flex-end" wrap="wrap" gap="sm">

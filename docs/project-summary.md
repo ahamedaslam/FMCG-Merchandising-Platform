@@ -11,6 +11,10 @@ What was delivered, what it doesn't do yet, and what to build next.
   never deleted. The same store can't be registered twice, ignoring upper/lower case.
 - **Products:** create and edit. The SKU is stored in upper case and can't be changed later.
   Search, filter by category or active, activate and deactivate.
+  **Import from Excel** (Products → Import from Excel): pick an `.xlsx` file (first sheet, headings
+  Sku, Name, Brand, Category; up to 1000 rows, 2 MB). The browser shows a preview with the problems
+  in each row; the server checks every row again and saves all of them or none. The page also lists
+  the import history (file, rows, who, when).
 - **Field employees:** register with an initial password, edit, reset the password, activate and
   deactivate. A deactivated employee can't sign in, and any open session ends within about 1 minute.
 - **Visits:**
@@ -113,12 +117,10 @@ What was delivered, what it doesn't do yet, and what to build next.
 - **No self-service password reset by email.** The manager resets passwords. There's also no
   multi-factor sign-in.
 - **No exports or photos.** Reports can't be exported (CSV/Excel), and there are no shelf photos.
-- **Product import is API-only for now.** `POST /api/products/import` accepts up to 1000 rows as JSON
-  (all or nothing), but there is no screen or Excel upload in the web app yet. It only creates new
-  products; it never updates existing ones, and a SKU that already exists rejects the whole import.
-  Each successful import is recorded in the import history (`GET /api/products/imports`: file name,
-  who, when, row count). Products are not linked to the import that created them, and the file itself
-  is not stored.
+- **Product import only creates products.** It never updates existing ones: a SKU that already
+  exists rejects the whole import. Only `.xlsx` is accepted (not `.xls` or CSV). The Excel file is
+  read in the browser and never uploaded or stored; only its name goes into the import history.
+  Products are not linked to the import that created them.
 - **Single business time zone** (`Business:TimeZone`, Asia/Riyadh by default) for "today" and
   "overdue".
 - **No offline mode.** The employee needs a connection to save each product check.
