@@ -40,8 +40,9 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=api /out ./
 COPY --from=web /repo/src/FieldOps.Api/wwwroot ./wwwroot
-# Folder for the session-cookie keys (DataProtection:KeysPath); a volume is mounted here.
-RUN mkdir /keys && chown "$APP_UID" /keys
+# Folders for the session-cookie keys (DataProtection:KeysPath) and uploaded files such as product
+# images (Storage:LocalPath); a volume is mounted on each.
+RUN mkdir /keys /files && chown "$APP_UID" /keys /files
 USER $APP_UID
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080

@@ -29,11 +29,26 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>Where uploaded files go (Storage:Provider). Unknown providers fail at startup, not on first upload.</summary>
+    public static IServiceCollection AddFieldOpsStorage(this IServiceCollection services, IConfiguration configuration)
+    {
+        var section = configuration.GetSection(StorageOptions.Section);
+        services.Configure<StorageOptions>(section);
+
+        var provider = section.GetValue<string>(nameof(StorageOptions.Provider)) ?? "Local";
+        if (provider.Equals("Local", StringComparison.OrdinalIgnoreCase))
+            services.AddSingleton<IFileStorage, LocalFileStorage>();
+        else
+            throw new InvalidOperationException($"Storage:Provider '{provider}' is not supported. Use 'Local'.");
+        return services;
+    }
+
     /// <summary>One line per feature module's services.</summary>
     public static IServiceCollection AddFieldOpsFeatures(this IServiceCollection services)
     {
         services.AddScoped<Features.Stores.StoreService>();
         services.AddScoped<Features.Products.ProductService>();
+        services.AddScoped<Features.Products.ProductImageService>();
         services.AddScoped<Features.Employees.EmployeeService>();
         services.AddScoped<Features.Visits.VisitQueries>();
         services.AddScoped<Features.Visits.VisitAssignmentService>();
