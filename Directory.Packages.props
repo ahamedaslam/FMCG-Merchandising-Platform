@@ -19,6 +19,8 @@
          Debian-based Docker image; Windows and macOS natives come with SkiaSharp itself. -->
     <PackageVersion Include="SkiaSharp" Version="4.153.1" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.153.1" />
+    <!-- Storage:Provider = S3 (AWS S3, or an S3-compatible service such as Cloudflare R2). Apache-2.0. -->
+    <PackageVersion Include="AWSSDK.S3" Version="4.0.104" />
   </ItemGroup>
 
   <ItemGroup Label="Tests">

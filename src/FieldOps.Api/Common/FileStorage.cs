@@ -22,11 +22,30 @@ public class StorageOptions
 {
     public const string Section = "Storage";
 
-    /// <summary>"Local" (default): a folder on this machine.</summary>
+    /// <summary>"Local" (default): a folder on this machine. "S3": an S3 bucket (AWS, or S3-compatible).</summary>
     public string Provider { get; set; } = "Local";
 
     /// <summary>The folder for "Local". Empty = App_Data/files under the app's content root.</summary>
     public string? LocalPath { get; set; }
+
+    public S3StorageOptions S3 { get; set; } = new();
+}
+
+/// <summary>Storage:S3:*. The access key belongs in user-secrets or environment variables, never in appsettings.</summary>
+public class S3StorageOptions
+{
+    /// <summary>A private bucket: files are only ever served through the API.</summary>
+    public string? BucketName { get; set; }
+
+    /// <summary>AWS region, e.g. "me-south-1". For S3-compatible services, the region they expect ("auto" for R2).</summary>
+    public string? Region { get; set; }
+
+    /// <summary>Only for S3-compatible services (Cloudflare R2, MinIO): their endpoint URL. Empty for AWS.</summary>
+    public string? ServiceUrl { get; set; }
+
+    /// <summary>Empty = the default AWS credential chain (environment variables, ~/.aws, or an IAM role on AWS).</summary>
+    public string? AccessKeyId { get; set; }
+    public string? SecretAccessKey { get; set; }
 }
 
 /// <summary>Files in a folder. In Docker the folder is a volume, so files survive a redeploy.</summary>

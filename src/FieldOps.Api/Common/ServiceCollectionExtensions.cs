@@ -35,11 +35,20 @@ public static class ServiceCollectionExtensions
         var section = configuration.GetSection(StorageOptions.Section);
         services.Configure<StorageOptions>(section);
 
-        var provider = section.GetValue<string>(nameof(StorageOptions.Provider)) ?? "Local";
-        if (provider.Equals("Local", StringComparison.OrdinalIgnoreCase))
+        var settings = section.Get<StorageOptions>() ?? new StorageOptions();
+        if (settings.Provider.Equals("Local", StringComparison.OrdinalIgnoreCase))
+        {
             services.AddSingleton<IFileStorage, LocalFileStorage>();
+        }
+        else if (settings.Provider.Equals("S3", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton(S3FileStorage.CreateClient(settings.S3)); // checks the settings now, at startup
+            services.AddSingleton<IFileStorage, S3FileStorage>();
+        }
         else
-            throw new InvalidOperationException($"Storage:Provider '{provider}' is not supported. Use 'Local'.");
+        {
+            throw new InvalidOperationException($"Storage:Provider '{settings.Provider}' is not supported. Use 'Local' or 'S3'.");
+        }
         return services;
     }
 
