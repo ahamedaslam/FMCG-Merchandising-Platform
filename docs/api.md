@@ -229,11 +229,16 @@ Responses:
 
 Lists products with search, filters and paging, ordered by name.
 
-Query: `Search` (string), `Category` (string), `IsActive` (boolean), `Page` (integer), `PageSize` (integer)
+Query: `Search` (string), `Category` (string), `IsActive` (boolean), `ImportId` (integer), `Page` (integer), `PageSize` (integer)
+
+`ImportId` (an `id` from `GET /api/products/imports`) lists only the products created by that import.
+
+Every product (`ProductDto`) carries `importId` and `importFileName`: the import that created it and
+that import's file name. Both are null for a product created on its own with `POST /api/products`.
 
 Responses:
 - **200** OK
-- **400** Bad Request
+- **400** Bad Request (for example `ImportId` below 1)
 
 ### `POST /api/products`
 
@@ -291,7 +296,8 @@ Error keys in a **400** are `Rows[i].Field`, where `i` is the **0-based** index 
 - `Rows[2].Sku`: invalid characters, appears more than once in the file (the message says which
   row it first appeared at), or a product with that SKU already exists
 
-A successful import also writes one line of import history, in the same transaction as the products.
+A successful import also writes one line of import history, in the same transaction as the products,
+and each created product is linked to it (`importId`).
 Who imported and when come from the server (the signed-in manager and the server clock), never from
 the request. A failed import saves nothing, so it leaves no history line.
 
@@ -307,6 +313,14 @@ Each item (`ProductImportDto`): `id`, `fileName` (null if none was sent), `rowCo
 Responses:
 - **200** OK
 - **400** Bad Request
+
+### `GET /api/products/imports/{id}`
+
+Gets one import-history record (`ProductImportDto`, as above).
+
+Responses:
+- **200** OK
+- **404** No import with that id.
 
 ### `GET /api/products/{id}`
 

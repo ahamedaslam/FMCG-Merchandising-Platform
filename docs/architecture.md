@@ -107,6 +107,7 @@ erDiagram
   ASP_NET_USERS ||--o{ VISITS : "created (created_by_id)"
   ASP_NET_USERS |o--o{ VISITS : "cancelled (cancelled_by_id)"
   ASP_NET_USERS ||--o{ PRODUCT_IMPORTS : "imported (imported_by_id)"
+  PRODUCT_IMPORTS |o--o{ PRODUCTS : "created (import_id)"
   STORES ||--o{ VISITS : "is visited in"
   VISITS ||--|{ VISIT_PRODUCT_CHECKS : "must check"
   PRODUCTS ||--o{ VISIT_PRODUCT_CHECKS : "is checked in"
@@ -144,6 +145,7 @@ erDiagram
     varchar brand
     varchar category
     boolean is_active
+    int import_id FK "null = created on its own"
   }
   PRODUCT_IMPORTS {
     int id PK

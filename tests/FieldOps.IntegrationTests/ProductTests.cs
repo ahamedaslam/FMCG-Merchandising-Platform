@@ -283,6 +283,73 @@ public class ProductTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Imported_products_remember_their_import_and_can_be_listed_by_it()
+    {
+        var client = await factory.LoggedInAsManagerAsync();
+        var tag = Json.Unique();
+        var single = await CreateAsync(client, $"link-single-{tag}", "Created on its own");
+
+        var first = await (await ImportFileAsync(client, $"first-{tag}.xlsx",
+            new { sku = $"link-a-{tag}", name = "Link A" },
+            new { sku = $"link-b-{tag}", name = "Link B" })).ReadAsync<ImportResponse>();
+        var second = await (await ImportAsync(client, new { sku = $"link-c-{tag}", name = "Link C" })).ReadAsync<ImportResponse>();
+
+        Assert.Null(single.ImportId);
+        Assert.Null(single.ImportFileName);
+
+        var fromFirst = await client.GetFromJsonAsync<Paged<ProductResponse>>($"/api/products?importId={first.ImportId}", Json.Options);
+        Assert.Equal([$"LINK-A-{tag}".ToUpperInvariant(), $"LINK-B-{tag}".ToUpperInvariant()],
+            fromFirst!.Items.Select(p => p.Sku).Order());
+        Assert.All(fromFirst.Items, p =>
+        {
+            Assert.Equal(first.ImportId, p.ImportId);
+            Assert.Equal($"first-{tag}.xlsx", p.ImportFileName);
+        });
+
+        var fromSecond = await client.GetFromJsonAsync<Paged<ProductResponse>>($"/api/products?importId={second.ImportId}", Json.Options);
+        var c = Assert.Single(fromSecond!.Items);
+        Assert.Null(c.ImportFileName); // that import had no file name
+
+        // The link survives edits and shows on every endpoint that returns a product.
+        var updated = await (await client.PutAsJsonAsync($"/api/products/{c.Id}", new { name = "Link C (renamed)" })).ReadAsync<ProductResponse>();
+        var deactivated = await (await client.PostAsync($"/api/products/{fromFirst.Items[0].Id}/deactivate", null)).ReadAsync<ProductResponse>();
+        Assert.Equal(second.ImportId, updated.ImportId);
+        Assert.Equal(first.ImportId, deactivated.ImportId);
+        Assert.Equal($"first-{tag}.xlsx", deactivated.ImportFileName);
+    }
+
+    [Fact]
+    public async Task One_import_record_can_be_fetched_by_id()
+    {
+        var client = await factory.LoggedInAsManagerAsync();
+        var tag = Json.Unique();
+        var imported = await (await ImportFileAsync(client, $"one-{tag}.xlsx",
+            new { sku = $"one-a-{tag}", name = "One A" })).ReadAsync<ImportResponse>();
+
+        var record = await client.GetFromJsonAsync<ProductImportResponse>($"/api/products/imports/{imported.ImportId}", Json.Options);
+        var missing = await client.GetAsync("/api/products/imports/999999");
+        var employee = await factory.CreateEmployeeAsync();
+        var asEmployee = await factory.LoggedInAsync(employee.Email!, TestUsers.DefaultPassword);
+
+        Assert.Equal($"one-{tag}.xlsx", record!.FileName);
+        Assert.Equal(1, record.RowCount);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await asEmployee.GetAsync($"/api/products/imports/{imported.ImportId}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Listing_by_an_unknown_or_invalid_import_id()
+    {
+        var client = await factory.LoggedInAsManagerAsync();
+
+        var unknown = await client.GetFromJsonAsync<Paged<ProductResponse>>("/api/products?importId=999999", Json.Options);
+        var invalid = await client.GetAsync("/api/products?importId=0");
+
+        Assert.Equal(0, unknown!.TotalCount);
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+    }
+
+    [Fact]
     public async Task Import_history_is_manager_only()
     {
         var employee = await factory.CreateEmployeeAsync();

@@ -8,6 +8,7 @@ import { ReportDetailPage } from '../features/reports/ReportDetailPage';
 import { ReportsPage } from '../features/reports/ReportsPage';
 import { EmployeeDetailPage } from '../features/employees/EmployeeDetailPage';
 import { EmployeesPage } from '../features/employees/EmployeesPage';
+import { ProductImportPage } from '../features/products/ProductImportPage';
 import { ProductsPage } from '../features/products/ProductsPage';
 import { StoresPage } from '../features/stores/StoresPage';
 import { AssignVisitPage } from '../features/visits/AssignVisitPage';
@@ -37,6 +38,7 @@ export const routes: RouteObject[] = [
               { path: 'reports/:id', element: <ReportDetailPage /> },
               { path: 'stores', element: <StoresPage /> },
               { path: 'products', element: <ProductsPage /> },
+              { path: 'products/import', element: <ProductImportPage /> },
               { path: 'employees', element: <EmployeesPage /> },
               { path: 'employees/:id', element: <EmployeeDetailPage /> },
             ],

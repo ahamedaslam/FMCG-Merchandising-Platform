@@ -150,6 +150,10 @@ namespace FieldOps.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<int?>("ImportId")
+                        .HasColumnType("integer")
+                        .HasColumnName("import_id");
+
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -174,6 +178,9 @@ namespace FieldOps.Api.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_products");
+
+                    b.HasIndex("ImportId")
+                        .HasDatabaseName("ix_products_import_id");
 
                     b.HasIndex("Sku")
                         .IsUnique()
@@ -665,6 +672,17 @@ namespace FieldOps.Api.Data.Migrations
                         .HasName("pk_asp_net_user_tokens");
 
                     b.ToTable("asp_net_user_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("FieldOps.Domain.Entities.Product", b =>
+                {
+                    b.HasOne("FieldOps.Domain.Entities.ProductImport", "Import")
+                        .WithMany()
+                        .HasForeignKey("ImportId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_products_product_imports_import_id");
+
+                    b.Navigation("Import");
                 });
 
             modelBuilder.Entity("FieldOps.Domain.Entities.ProductImport", b =>

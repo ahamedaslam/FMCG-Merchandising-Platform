@@ -2,11 +2,17 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { fakeApi, manager, renderApp, signedInAs } from '../../test/utils';
-import type { Product } from './api';
+import type { Product, ProductImport } from './api';
 
 const chips: Product = {
   id: 3, sku: 'SKU-CHIPS-150', name: 'Potato Chips 150g', brand: 'Crunchy', category: 'Snacks', isActive: true,
-  createdAt: '2026-10-09T12:00:00Z', updatedAt: '2026-10-09T12:00:00Z',
+  createdAt: '2026-10-09T12:00:00Z', updatedAt: '2026-10-09T12:00:00Z', importId: null, importFileName: null,
+};
+const dates: Product = {
+  ...chips, id: 4, sku: 'DATES-500', name: 'Sukkari Dates 500g', importId: 7, importFileName: 'october.xlsx',
+};
+const october: ProductImport = {
+  id: 7, fileName: 'october.xlsx', rowCount: 1, importedAt: '2026-10-12T09:30:00Z', importedById: manager.id, importedByName: manager.fullName,
 };
 const page = (items: Product[]) => ({ items, page: 1, pageSize: 20, totalCount: items.length, totalPages: 1 });
 
@@ -24,6 +30,58 @@ describe('ProductsPage', () => {
 
     expect(await within(dialog).findByText(/SKU may contain letters, digits/)).toBeInTheDocument();
     expect(server.calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it('marks imported products and links them to their import', async () => {
+    fakeApi({ 'GET /api/auth/me': signedInAs(manager), 'GET /api/products': () => ({ body: page([chips, dates]) }) });
+    renderApp('/products');
+
+    const badge = await screen.findByRole('link', { name: 'Imported from october.xlsx' });
+    expect(badge).toHaveAttribute('href', '/products?import=7');
+    expect(within(screen.getByRole('row', { name: /Sukkari Dates/ })).getByText('Imported')).toBeInTheDocument();
+    expect(within(screen.getByRole('row', { name: /Potato Chips/ })).queryByText('Imported')).not.toBeInTheDocument();
+  });
+
+  it('?import=7 lists only that import, and "Show all products" clears it', async () => {
+    const server = fakeApi({
+      'GET /api/auth/me': signedInAs(manager),
+      'GET /api/products': ({ url }) => ({ body: page(url.searchParams.get('importId') === '7' ? [dates] : [chips, dates]) }),
+      'GET /api/products/imports/7': () => ({ body: october }),
+    });
+    const { router } = renderApp('/products?import=7');
+
+    expect(await screen.findByText('october.xlsx')).toBeInTheDocument();
+    expect(screen.getByText(/Showing only the products created by the import of/)).toBeInTheDocument();
+    expect(server.calls.some((c) => c.path.startsWith('/api/products?') && c.path.includes('importId=7'))).toBe(true);
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Show all products' }));
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    expect(await screen.findByText('Potato Chips 150g')).toBeInTheDocument();
+    expect(screen.queryByText(/Showing only the products/)).not.toBeInTheDocument();
+  });
+
+  it('explains an import made before products were linked (no products, file name from the history)', async () => {
+    fakeApi({
+      'GET /api/auth/me': signedInAs(manager),
+      'GET /api/products': () => ({ body: page([]) }),
+      'GET /api/products/imports/2': () => ({ body: { ...october, id: 2, fileName: 'old.xlsx' } }),
+    });
+    renderApp('/products?import=2');
+
+    expect(await screen.findByText('No linked products for this import')).toBeInTheDocument();
+    expect(await screen.findByText('old.xlsx')).toBeInTheDocument();
+  });
+
+  it('says so when the import does not exist', async () => {
+    fakeApi({
+      'GET /api/auth/me': signedInAs(manager),
+      'GET /api/products': () => ({ body: page([]) }),
+      'GET /api/products/imports/99': () => ({ status: 404, body: { title: 'Not Found', status: 404 } }),
+    });
+    renderApp('/products?import=99');
+
+    expect(await screen.findByText('Import #99 was not found.')).toBeInTheDocument();
+    expect(screen.getByText('No products match these filters')).toBeInTheDocument();
   });
 
   it('edits a product without ever sending the SKU', async () => {

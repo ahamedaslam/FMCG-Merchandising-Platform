@@ -59,6 +59,12 @@ public class ProductsController(ProductService products) : ControllerBase
     public Task<PagedResult<ProductImportDto>> ListImports([FromQuery] PageQuery query, CancellationToken ct) =>
         products.ListImportsAsync(query, ct);
 
+    /// <summary>Gets one import-history record.</summary>
+    [HttpGet("imports/{id:int}")]
+    [ProducesResponseType<ProductImportDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<ProductImportDto> GetImport(int id, CancellationToken ct) => products.GetImportAsync(id, ct);
+
     /// <summary>Updates name, brand and category. The SKU cannot be changed.</summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType<ProductDto>(StatusCodes.Status200OK)]
