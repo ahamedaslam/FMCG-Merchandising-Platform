@@ -30,6 +30,21 @@ describe('ProductImportPage', () => {
     expect(await screen.findByText('No imports yet')).toBeInTheDocument();
   });
 
+  it('opens from the New product dialog, closing the dialog', async () => {
+    fakeApi({
+      'GET /api/auth/me': signedInAs(manager),
+      'GET /api/products': () => ({ body: { items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0 } }),
+      'GET /api/products/imports': () => ({ body: page([]) }),
+    });
+    const { router } = renderApp('/products');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'New product' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('link', { name: 'Import from Excel' }));
+
+    expect(router.state.location.pathname).toBe('/products/import');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
   it('shows the preview and blocks Import while rows have problems', async () => {
     const server = fakeApi({ 'GET /api/auth/me': signedInAs(manager), 'GET /api/products/imports': () => ({ body: page([]) }) });
     renderApp('/products/import');

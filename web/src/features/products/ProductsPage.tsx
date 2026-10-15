@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Code, Group, Menu, Table, Text, VisuallyHidden } from '@mantine/core';
+import { ActionIcon, Anchor, Button, Code, Group, Menu, Table, Text, VisuallyHidden } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { IconDots, IconFileSpreadsheet, IconPencil, IconPlayerPause, IconPlayerPlay, IconPlus } from '@tabler/icons-react';
 import { useState } from 'react';
@@ -108,6 +108,11 @@ export function ProductsPage() {
       )}
 
       <FormModal opened={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'New product' : 'Edit product'}>
+        {editing === 'new' && (
+          <Text size="sm" c="dimmed" mb="md">
+            Adding many products? <Anchor component={Link} to="/products/import">Import from Excel</Anchor>
+          </Text>
+        )}
         {editing !== null && (
           <ProductForm
             product={editing === 'new' ? undefined : editing}
