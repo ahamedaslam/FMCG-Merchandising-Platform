@@ -162,6 +162,19 @@ public class StorageSettingsTests
     }
 
     [Fact]
+    public void Database_provider_registers_database_storage()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Storage:Provider"] = "Database" }).Build();
+        var services = new ServiceCollection();
+
+        services.AddFieldOpsStorage(configuration);
+
+        var registration = Assert.Single(services, s => s.ServiceType == typeof(IFileStorage));
+        Assert.Equal(typeof(DatabaseFileStorage), registration.ImplementationType);
+        Assert.Equal(ServiceLifetime.Scoped, registration.Lifetime); // one per request, like AppDbContext
+    }
+
+    [Fact]
     public void Complete_AWS_settings_use_S3_storage_in_that_region()
     {
         var provider = Build(new()

@@ -68,8 +68,9 @@ dotnet user-secrets set "Seed:ManagerPassword" "YOUR_MANAGER_PASSWORD" --project
 | `Business:TimeZone` | `Business__TimeZone` | `Asia/Riyadh` | Decides "today" (start allowed, overdue, planned date not in the past) |
 | `Cors:AllowedOrigins` | `Cors__AllowedOrigins__0` … | empty | Only needed if the frontend is served from another origin |
 | `DataProtection:KeysPath` | `DataProtection__KeysPath` | user profile | Folder for the keys that encrypt the session cookie; set it in containers so sign-ins survive a redeploy |
+| `DataProtection:StoreInDatabase` | `DataProtection__StoreInDatabase` | `false` | `true` keeps those keys in the database instead (hosts with no permanent disk, e.g. Render free) |
 | `ForwardedHeaders:Enabled` | `ForwardedHeaders__Enabled` | `false` | `true` only behind an HTTPS reverse proxy that is the sole way to reach the API |
-| `Storage:Provider` | `Storage__Provider` | `Local` | Where product images go: `Local` (a folder) or `S3` (a private bucket; the API serves the images). Checked at startup |
+| `Storage:Provider` | `Storage__Provider` | `Local` | Where product images go: `Local` (a folder), `S3` (a private bucket) or `Database` (a table; for hosts with no permanent disk). The API always serves them. Checked at startup |
 | `Storage:LocalPath` | `Storage__LocalPath` | `App_Data/files` under the API folder | The folder for `Local`; `/files` (a volume) in Docker. Back it up with the database |
 | `Storage:S3:BucketName` | `Storage__S3__BucketName` | — | Bucket for `S3` (keep it private) |
 | `Storage:S3:Region` | `Storage__S3__Region` | — | AWS region, e.g. `me-south-1` |

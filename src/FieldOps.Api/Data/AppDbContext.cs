@@ -15,6 +15,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider c
     public DbSet<VisitProductCheck> VisitProductChecks => Set<VisitProductCheck>();
     public DbSet<VisitIssue> VisitIssues => Set<VisitIssue>();
 
+    /// <summary>Only used with Storage:Provider = Database and DataProtection:StoreInDatabase.</summary>
+    public DbSet<StoredFile> StoredFiles => Set<StoredFile>();
+    public DbSet<DataProtectionKeyRow> DataProtectionKeys => Set<DataProtectionKeyRow>();
+
     /// <summary>Users in the Employee role, as one SQL query (no separate role lookup).</summary>
     public IQueryable<ApplicationUser> Employees() =>
         Users.Where(u => UserRoles.Any(ur => ur.UserId == u.Id &&

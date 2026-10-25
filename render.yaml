@@ -1,9 +1,16 @@
 # Render Blueprint: the whole FieldOps deployment on render.com. See docs/deployment-render.md.
 # Render reads this file when you choose New → Blueprint and pick this repository.
 #
-#   fieldops     the web service: the API, which also serves the React app → one https address
-#   fieldops-db  managed PostgreSQL, reachable only from inside Render
-#   disk         /var/data on the web service: product images and sign-in keys survive deploys
+# FREE PLAN version (no card needed for the plans themselves):
+#   fieldops     the web service: the API, which also serves the React app → one https address.
+#                Sleeps after ~15 min without visitors; the next visit wakes it (about a minute).
+#   fieldops-db  free PostgreSQL, reachable only from inside Render. Render deletes free databases
+#                after about 30 days unless upgraded: this is for demos, not real data.
+# Free web services have no permanent disk, so product images and the sign-in keys are kept in
+# the database (Storage__Provider=Database, DataProtection__StoreInDatabase=true), and migrations
+# run in the start script (RUN_MIGRATIONS_ON_START=true) because free services have no pre-deploy step.
+#
+# To move to paid plans later (always on, kept database): see docs/deployment-render.md, "Upgrading".
 #
 # No secrets in this file: the database password comes from Render itself, and the first manager's
 # email and password are asked for in the dashboard when the Blueprint is created (sync: false).
@@ -12,7 +19,7 @@ databases:
   - name: fieldops-db
     databaseName: fieldops
     user: fieldops
-    plan: basic-256mb
+    plan: free
     region: frankfurt          # closest Render region to Saudi Arabia; must match the web service
     postgresMajorVersion: "17"
     ipAllowList: []            # no access from the internet, only from services in this account
@@ -21,20 +28,13 @@ services:
   - type: web
     name: fieldops
     runtime: docker
-    plan: starter              # always on; a disk needs a paid plan
+    plan: free
     region: frankfurt
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /
-    # Migrations run explicitly before each new version starts (never at API startup).
-    # If they fail, the deploy stops and the previous version keeps running.
-    preDeployCommand: /app/render-migrate.sh
     autoDeploy: true           # every push to the branch below redeploys
     branch: main
-    disk:
-      name: fieldops-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
@@ -42,8 +42,12 @@ services:
         value: "8080"
       - key: ForwardedHeaders__Enabled   # Render's proxy is the only way in, and it terminates HTTPS
         value: "true"
-      - key: DATA_DIR
-        value: /var/data
+      - key: RUN_MIGRATIONS_ON_START
+        value: "true"
+      - key: Storage__Provider           # product images in the database (no disk on the free plan)
+        value: Database
+      - key: DataProtection__StoreInDatabase   # sign-ins survive restarts and sleeps
+        value: "true"
       - key: Seed__ManagerEmail          # the first manager's sign-in, asked for once
         sync: false
       - key: Seed__ManagerPassword       # 8+ characters with upper case, lower case and a digit
