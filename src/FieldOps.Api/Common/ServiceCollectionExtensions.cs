@@ -45,9 +45,13 @@ public static class ServiceCollectionExtensions
             services.AddSingleton(S3FileStorage.CreateClient(settings.S3)); // checks the settings now, at startup
             services.AddSingleton<IFileStorage, S3FileStorage>();
         }
+        else if (settings.Provider.Equals("Database", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddScoped<IFileStorage, DatabaseFileStorage>(); // uses the request's AppDbContext
+        }
         else
         {
-            throw new InvalidOperationException($"Storage:Provider '{settings.Provider}' is not supported. Use 'Local' or 'S3'.");
+            throw new InvalidOperationException($"Storage:Provider '{settings.Provider}' is not supported. Use 'Local', 'S3' or 'Database'.");
         }
         return services;
     }

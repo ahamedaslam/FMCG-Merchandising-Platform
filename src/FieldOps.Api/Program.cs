@@ -52,8 +52,15 @@ if (allowedOrigins.Length > 0)
 
 // The keys that encrypt the session cookie. By default they live in the user profile; in a container
 // that folder disappears with the container, and every redeploy would sign everyone out.
+// On a host with no permanent disk at all (e.g. Render's free plan), keep them in the database instead.
 var keysPath = builder.Configuration["DataProtection:KeysPath"];
-if (!string.IsNullOrWhiteSpace(keysPath))
+if (builder.Configuration.GetValue<bool>("DataProtection:StoreInDatabase"))
+{
+    builder.Services.AddDataProtection().SetApplicationName("FieldOps");
+    builder.Services.AddOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>()
+        .Configure<IServiceScopeFactory>((o, scopes) => o.XmlRepository = new DatabaseXmlRepository(scopes));
+}
+else if (!string.IsNullOrWhiteSpace(keysPath))
 {
     builder.Services.AddDataProtection()
         .SetApplicationName("FieldOps")
