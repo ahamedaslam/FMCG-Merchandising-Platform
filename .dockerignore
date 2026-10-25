@@ -3,6 +3,7 @@
 **/obj/
 **/node_modules/
 src/FieldOps.Api/wwwroot/
+src/FieldOps.Api/App_Data/
 web/test-results/
 web/playwright-report/
 .vs/
