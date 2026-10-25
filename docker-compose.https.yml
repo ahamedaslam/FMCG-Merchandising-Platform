@@ -1,0 +1,29 @@
+# Server only: adds Caddy, the public HTTPS entry point, to docker-compose.yml. See docs/deployment.md.
+#
+# On the server, put this line in .env so every "docker compose" command uses both files:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml
+#
+# Caddy gets and renews a free HTTPS certificate for SITE_ADDRESS by itself and forwards every
+# request to the api container. BEHIND_PROXY=true in .env makes the API trust Caddy's
+# "this request was HTTPS" header; nothing else can reach the API from outside.
+
+services:
+  caddy:
+    image: caddy:2.11.7-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in .env (e.g. fieldops-demo.duckdns.org)}
+    ports:
+      - "80:80"         # needed for the certificate check, and to redirect http:// to https://
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data     # the certificate; kept so it isn't requested again on every restart
+      - caddy-config:/config
+    depends_on:
+      - api
+
+volumes:
+  caddy-data:
+  caddy-config:

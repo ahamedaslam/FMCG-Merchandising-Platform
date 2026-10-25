@@ -1,0 +1,20 @@
+# Caddy: the public entry point on a server. It gets and renews a free HTTPS certificate
+# (Let's Encrypt) for SITE_ADDRESS automatically and passes every request to the API container.
+# Used by the "caddy" service in docker-compose.https.yml; see docs/deployment.md.
+#
+# SITE_ADDRESS comes from .env, e.g. fieldops-demo.duckdns.org. Its DNS must point at this server,
+# and ports 80 and 443 must be open, before the first start (that is how the certificate is issued).
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# The API also serves the React app: one address for everything.
+	reverse_proxy api:8080
+
+	header {
+		# Browsers must use HTTPS for this site from now on (the API adds this too; harmless twice).
+		Strict-Transport-Security "max-age=31536000"
+		# Don't reveal the server software.
+		-Server
+	}
+}
