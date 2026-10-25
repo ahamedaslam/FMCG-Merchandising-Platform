@@ -37,6 +37,10 @@ Object.defineProperty(document, 'fonts', {
   configurable: true,
 });
 
+// Local previews of picked files (product image).
+URL.createObjectURL = vi.fn((blob: Blob) => `blob:test/${blob instanceof File ? blob.name : 'file'}`);
+URL.revokeObjectURL = vi.fn();
+
 const { getComputedStyle } = window;
 window.getComputedStyle = (element: Element) => getComputedStyle(element);
 

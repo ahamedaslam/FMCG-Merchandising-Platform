@@ -5,12 +5,15 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { PageHeader } from '../../components/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '../../components/QueryStates';
-import { notifyError, notifySuccess } from '../../components/feedback';
+import { ApiError } from '../../api/client';
+import { notifyError, notifySuccess, notifyWarning } from '../../components/feedback';
 import { ActiveBadge, FormModal, Pager, SearchInput, StatusFilter} from '../../components/listing';
 import { isActiveParam, useListParams } from '../../components/listParams';
 import { ProductForm } from './ProductForm';
+import { ProductThumb } from './ProductImageField';
 import {
-  useActivateProduct, useCreateProduct, useDeactivateProduct, useProductImport, useProducts, useUpdateProduct, type Product,
+  useActivateProduct, useCreateProduct, useDeactivateProduct, useProductImport, useProducts, useRemoveProductImage,
+  useUpdateProduct, useUploadProductImage, type Product,
 } from './api';
 
 const PAGE_SIZE = 20;
@@ -30,6 +33,8 @@ export function ProductsPage() {
   const update = useUpdateProduct();
   const activate = useActivateProduct();
   const deactivate = useDeactivateProduct();
+  const uploadImage = useUploadProductImage();
+  const removeImage = useRemoveProductImage();
   const filtered = Boolean(values.search || values.category || values.status || importId);
 
   const confirmDeactivate = (p: Product) =>
@@ -84,6 +89,7 @@ export function ProductsPage() {
               <Table striped highlightOnHover verticalSpacing="sm" aria-label="Products">
                 <Table.Thead>
                   <Table.Tr>
+                    <Table.Th w={56}><VisuallyHidden>Image</VisuallyHidden></Table.Th>
                     <Table.Th>SKU</Table.Th>
                     <Table.Th>Name</Table.Th>
                     <Table.Th visibleFrom="sm">Brand</Table.Th>
@@ -95,6 +101,7 @@ export function ProductsPage() {
                 <Table.Tbody>
                   {products.data.items.map((p) => (
                     <Table.Tr key={p.id}>
+                      <Table.Td><ProductThumb src={p.imageUrl} alt={p.name} /></Table.Td>
                       <Table.Td><Code>{p.sku}</Code></Table.Td>
                       <Table.Td fw={500}>
                         {p.name}
@@ -148,15 +155,23 @@ export function ProductsPage() {
           <ProductForm
             product={editing === 'new' ? undefined : editing}
             onCancel={() => setEditing(null)}
-            onSubmit={async ({ sku, ...rest }) => {
-              if (editing === 'new') {
-                const created = await create.mutateAsync({ sku, ...rest });
-                notifySuccess(`${created.name} (${created.sku}) created.`);
-              } else {
-                await update.mutateAsync({ id: editing.id, body: rest }); // SKU deliberately not sent
-                notifySuccess('Product updated.');
-              }
+            onSubmit={async ({ sku, ...rest }, image) => {
+              const saved = editing === 'new'
+                ? await create.mutateAsync({ sku, ...rest })
+                : await update.mutateAsync({ id: editing.id, body: rest }); // SKU deliberately not sent
+              const done = editing === 'new' ? `${saved.name} (${saved.sku}) created.` : 'Product updated.';
               setEditing(null);
+
+              // The image needs the product's id, so it is saved second. If only the image fails, the
+              // product is still saved: say so, and how to retry, instead of losing the other changes.
+              try {
+                if (image.kind === 'set') await uploadImage.mutateAsync({ id: saved.id, file: image.file });
+                if (image.kind === 'remove') await removeImage.mutateAsync(saved.id);
+                notifySuccess(done);
+              } catch (error) {
+                const reason = error instanceof ApiError ? (error.fieldErrors.file?.[0] ?? error.problem.detail ?? error.title) : 'Please try again.';
+                notifyWarning(`${done.replace(/\.$/, '')}, but the image was not saved.`, `${reason} Open Edit to try the image again.`);
+              }
             }}
           />
         )}

@@ -29,11 +29,35 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>Where uploaded files go (Storage:Provider). Unknown providers fail at startup, not on first upload.</summary>
+    public static IServiceCollection AddFieldOpsStorage(this IServiceCollection services, IConfiguration configuration)
+    {
+        var section = configuration.GetSection(StorageOptions.Section);
+        services.Configure<StorageOptions>(section);
+
+        var settings = section.Get<StorageOptions>() ?? new StorageOptions();
+        if (settings.Provider.Equals("Local", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<IFileStorage, LocalFileStorage>();
+        }
+        else if (settings.Provider.Equals("S3", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton(S3FileStorage.CreateClient(settings.S3)); // checks the settings now, at startup
+            services.AddSingleton<IFileStorage, S3FileStorage>();
+        }
+        else
+        {
+            throw new InvalidOperationException($"Storage:Provider '{settings.Provider}' is not supported. Use 'Local' or 'S3'.");
+        }
+        return services;
+    }
+
     /// <summary>One line per feature module's services.</summary>
     public static IServiceCollection AddFieldOpsFeatures(this IServiceCollection services)
     {
         services.AddScoped<Features.Stores.StoreService>();
         services.AddScoped<Features.Products.ProductService>();
+        services.AddScoped<Features.Products.ProductImageService>();
         services.AddScoped<Features.Employees.EmployeeService>();
         services.AddScoped<Features.Visits.VisitQueries>();
         services.AddScoped<Features.Visits.VisitAssignmentService>();

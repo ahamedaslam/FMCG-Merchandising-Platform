@@ -150,6 +150,11 @@ namespace FieldOps.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("ImageKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("image_key");
+
                     b.Property<int?>("ImportId")
                         .HasColumnType("integer")
                         .HasColumnName("import_id");

@@ -235,6 +235,7 @@ Query: `Search` (string), `Category` (string), `IsActive` (boolean), `ImportId` 
 
 Every product (`ProductDto`) carries `importId` and `importFileName`: the import that created it and
 that import's file name. Both are null for a product created on its own with `POST /api/products`.
+It also carries `imageUrl`: the product image (see "Product images" below), or null.
 
 Responses:
 - **200** OK
@@ -321,6 +322,35 @@ Gets one import-history record (`ProductImportDto`, as above).
 Responses:
 - **200** OK
 - **404** No import with that id.
+
+### Product images
+
+Managers upload and remove images; **every signed-in user** (employees too) can view them.
+Files are stored by `Storage:Provider` (a local folder or a private S3 bucket) and always served by the API.
+
+#### `PUT /api/products/{id}/image` (manager)
+
+Sets or replaces the image. Body: `multipart/form-data` with the file in field **`file`**: a JPG, PNG
+or WebP up to 5 MB. The server checks the real file content (not the name), turns phone photos upright,
+shrinks it to fit 600 × 600 (never enlarges) and stores it as WebP. Returns the product with its new `imageUrl`.
+
+Responses:
+- **200** The product.
+- **400** No file, over 5 MB, or not a JPG/PNG/WebP image (error key `file`). Nothing is stored.
+- **403** Not a manager. **404** Unknown product.
+
+#### `DELETE /api/products/{id}/image` (manager)
+
+Removes the image (fine if there is none). Returns the product with `imageUrl: null`.
+
+#### `GET /api/products/{id}/image`
+
+The image (`image/webp`). Use the product's `imageUrl`: it ends in `?v=<version>` and a new image gets a
+new version, so that URL is cached for a year (`immutable`). Without the current version the image is
+still returned but must be revalidated (`no-cache`).
+
+Responses:
+- **200** The image. **401** Not signed in. **404** Unknown product, or it has no image.
 
 ### `GET /api/products/{id}`
 

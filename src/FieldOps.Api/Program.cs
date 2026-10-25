@@ -16,6 +16,7 @@ else
 
 // ── Services ──
 builder.Services.AddFieldOpsData();
+builder.Services.AddFieldOpsStorage(builder.Configuration);
 builder.Services.AddFieldOpsAuth(builder.Environment);
 builder.Services.AddFieldOpsFeatures();
 

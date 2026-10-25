@@ -52,12 +52,14 @@ services:
       Seed__ManagerEmail: ${SEED_MANAGER_EMAIL:-manager@fieldops.local}
       Seed__ManagerPassword: ${SEED_MANAGER_PASSWORD:?Set SEED_MANAGER_PASSWORD in .env}
       DataProtection__KeysPath: /keys
+      Storage__LocalPath: /files
       # true only when a reverse proxy (with HTTPS) is the only way to reach the API.
       ForwardedHeaders__Enabled: ${BEHIND_PROXY:-false}
     ports:
       - "127.0.0.1:8080:8080" # this computer only; put an HTTPS reverse proxy in front for real use
     volumes:
       - keys:/keys
+      - files:/files # product images; back this up together with the database
     depends_on:
       db:
         condition: service_healthy
@@ -65,3 +67,4 @@ services:
 volumes:
   db-data:
   keys:
+  files:

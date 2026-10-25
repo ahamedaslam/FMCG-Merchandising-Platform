@@ -34,6 +34,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// </summary>
     public FakeTimeProvider Clock { get; } = new(DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
 
+    /// <summary>Where this run's uploaded files are stored (deleted after the run).</summary>
+    public string StoragePath { get; } = Directory.CreateTempSubdirectory("fieldops-files-").FullName;
+
     private PostgreSqlContainer? _container;
     private string? _adminConnection;
     private string _databaseName = "";
@@ -82,6 +85,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Seed:ManagerEmail", ManagerEmail);
         builder.UseSetting("Seed:ManagerPassword", ManagerPassword);
         builder.UseSetting("Seed:ManagerName", "Test Manager");
+        // Uploaded images go to a throwaway folder, never the developer's own files.
+        builder.UseSetting("Storage:Provider", "Local");
+        builder.UseSetting("Storage:LocalPath", StoragePath);
 
         builder.ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Warning));
 
@@ -110,6 +116,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     async Task IAsyncLifetime.DisposeAsync()
     {
         await base.DisposeAsync();
+        Directory.Delete(StoragePath, recursive: true);
 
         if (_container is not null)
         {

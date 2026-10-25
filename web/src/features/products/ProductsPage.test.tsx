@@ -6,7 +6,7 @@ import type { Product, ProductImport } from './api';
 
 const chips: Product = {
   id: 3, sku: 'SKU-CHIPS-150', name: 'Potato Chips 150g', brand: 'Crunchy', category: 'Snacks', isActive: true,
-  createdAt: '2026-10-09T12:00:00Z', updatedAt: '2026-10-09T12:00:00Z', importId: null, importFileName: null,
+  createdAt: '2026-10-09T12:00:00Z', updatedAt: '2026-10-09T12:00:00Z', importId: null, importFileName: null, imageUrl: null,
 };
 const dates: Product = {
   ...chips, id: 4, sku: 'DATES-500', name: 'Sukkari Dates 500g', importId: 7, importFileName: 'october.xlsx',
@@ -82,6 +82,77 @@ describe('ProductsPage', () => {
 
     expect(await screen.findByText('Import #99 was not found.')).toBeInTheDocument();
     expect(screen.getByText('No products match these filters')).toBeInTheDocument();
+  });
+
+  it('creates a product, then uploads its image as multipart form data', async () => {
+    const server = fakeApi({
+      'GET /api/auth/me': signedInAs(manager),
+      'GET /api/products': () => ({ body: page([]) }),
+      'POST /api/products': () => ({ status: 201, body: { ...chips, id: 9, sku: 'WATER-1', name: 'Water' } }),
+      'PUT /api/products/9/image': () => ({ body: { ...chips, id: 9, imageUrl: '/api/products/9/image?v=abc' } }),
+    });
+    renderApp('/products');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'New product' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/SKU/), 'water-1');
+    await user.type(within(dialog).getByLabelText(/Product name/), 'Water');
+    await user.upload(within(dialog).getByLabelText('Product image file'), new File(['png'], 'water.png', { type: 'image/png' }));
+    expect(within(dialog).getByRole('img', { name: 'Product image preview' })).toHaveAttribute('src', 'blob:test/water.png');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Create product' }));
+
+    expect(await screen.findByText('Water (WATER-1) created.')).toBeInTheDocument();
+    const upload = server.calls.find((c) => c.method === 'PUT');
+    expect(upload?.path).toBe('/api/products/9/image');
+    expect(upload?.headers.get('Content-Type')).toBeNull(); // the browser adds multipart/form-data with its boundary
+    expect(upload?.headers.get('X-FieldOps-Client')).toBe('web');
+  });
+
+  it('refuses a non-image file before anything is sent', async () => {
+    fakeApi({ 'GET /api/auth/me': signedInAs(manager), 'GET /api/products': () => ({ body: page([]) }) });
+    renderApp('/products');
+    const user = userEvent.setup({ applyAccept: false });
+    await user.click(await screen.findByRole('button', { name: 'New product' }));
+    const dialog = await screen.findByRole('dialog');
+
+    await user.upload(within(dialog).getByLabelText('Product image file'), new File(['%PDF'], 'menu.pdf', { type: 'application/pdf' }));
+
+    expect(within(dialog).getByText('Choose a JPG, PNG or WebP image.')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('No image')).toBeInTheDocument();
+  });
+
+  it('shows thumbnails, and a placeholder for products without an image', async () => {
+    fakeApi({
+      'GET /api/auth/me': signedInAs(manager),
+      'GET /api/products': () => ({ body: page([{ ...chips, imageUrl: '/api/products/3/image?v=abc' }, dates]) }),
+    });
+    renderApp('/products');
+
+    expect(await screen.findByRole('img', { name: 'Potato Chips 150g' })).toHaveAttribute('src', '/api/products/3/image?v=abc');
+    expect(within(screen.getByRole('row', { name: /Sukkari Dates/ })).getByLabelText('No image')).toBeInTheDocument();
+  });
+
+  it('removes the image of an existing product when saving', async () => {
+    const withImage = { ...chips, imageUrl: '/api/products/3/image?v=abc' };
+    const server = fakeApi({
+      'GET /api/auth/me': signedInAs(manager),
+      'GET /api/products': () => ({ body: page([withImage]) }),
+      'PUT /api/products/3': () => ({ body: withImage }),
+      'DELETE /api/products/3/image': () => ({ body: chips }),
+    });
+    renderApp('/products');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Actions for Potato Chips 150g' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Remove image' }));
+    expect(within(dialog).getByText('The image will be removed when you save.')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText('Product updated.')).toBeInTheDocument();
+    expect(server.calls.some((c) => c.method === 'DELETE' && c.path === '/api/products/3/image')).toBe(true);
   });
 
   it('edits a product without ever sending the SKU', async () => {

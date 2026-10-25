@@ -7,6 +7,8 @@ namespace FieldOps.Api.Features.Products;
 
 /// <param name="ImportId">The Excel import that created the product; null when it was created on its own.</param>
 /// <param name="ImportFileName">That import's file name, if one was given.</param>
+/// <param name="ImageUrl">The product image (any signed-in user may load it), or null when there is none.
+/// The URL changes whenever the image does, so it can be cached.</param>
 public record ProductDto(
     int Id,
     string Sku,
@@ -17,11 +19,13 @@ public record ProductDto(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     int? ImportId,
-    string? ImportFileName)
+    string? ImportFileName,
+    string? ImageUrl)
 {
+    // ProductImageUrls.For runs in .NET on the loaded columns (EF evaluates it after the SQL).
     public static readonly Expression<Func<Product, ProductDto>> Projection = p => new ProductDto(
         p.Id, p.Sku, p.Name, p.Brand, p.Category, p.IsActive, p.CreatedAt, p.UpdatedAt,
-        p.ImportId, p.Import != null ? p.Import.FileName : null);
+        p.ImportId, p.Import != null ? p.Import.FileName : null, ProductImageUrls.For(p.Id, p.ImageKey));
 
     private static readonly Func<Product, ProductDto> Map = Projection.Compile();
 

@@ -7,19 +7,24 @@ import { applyServerErrors } from '../../api/forms';
 import { FormError } from '../../components/FormError';
 import { orNull } from '../../components/validation';
 import type { CreateProductRequest, Product } from './api';
-import { productSchema as schema } from './rules';
+import { ProductImageField } from './ProductImageField';
+import { productSchema as schema, type ImageChange } from './rules';
 
 type FormValues = z.infer<typeof schema>;
 const fields = ['sku', 'name', 'brand', 'category'] as const;
 
-/** On edit the SKU is shown read-only and never sent: past reports refer to it. */
+/**
+ * On edit the SKU is shown read-only and never sent: past reports refer to it.
+ * The image is saved after the product itself (it needs the product's id).
+ */
 export function ProductForm({ product, onSubmit, onCancel }: {
   product?: Product;
-  onSubmit: (body: CreateProductRequest) => Promise<unknown>;
+  onSubmit: (body: CreateProductRequest, image: ImageChange) => Promise<unknown>;
   onCancel: () => void;
 }) {
   const [serverError, setServerError] = useState<unknown>(null);
   const [fieldErrorsShown, setFieldErrorsShown] = useState(false);
+  const [image, setImage] = useState<ImageChange>({ kind: 'keep' });
 
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -31,7 +36,7 @@ export function ProductForm({ product, onSubmit, onCancel }: {
   const submit = handleSubmit(async (v) => {
     setServerError(null);
     try {
-      await onSubmit({ sku: v.sku.trim(), name: v.name.trim(), brand: orNull(v.brand), category: orNull(v.category) });
+      await onSubmit({ sku: v.sku.trim(), name: v.name.trim(), brand: orNull(v.brand), category: orNull(v.category) }, image);
     } catch (error) {
       setFieldErrorsShown(applyServerErrors(error, setError, fields));
       setServerError(error);
@@ -57,6 +62,7 @@ export function ProductForm({ product, onSubmit, onCancel }: {
           <TextInput label="Brand" error={errors.brand?.message} {...register('brand')} />
           <TextInput label="Category" error={errors.category?.message} {...register('category')} />
         </SimpleGrid>
+        <ProductImageField currentUrl={product?.imageUrl ?? null} value={image} onChange={setImage} />
         <Group justify="flex-end" mt="sm">
           <Button variant="default" onClick={onCancel}>Cancel</Button>
           <Button type="submit" loading={isSubmitting}>{product ? 'Save changes' : 'Create product'}</Button>

@@ -68,6 +68,19 @@ public class MasterDataTests
         Assert.Throws<BusinessRuleException>(() => product.CreatedBy(import));
     }
 
+    [Fact]
+    public void Product_image_can_be_set_replaced_and_removed_and_hands_back_the_old_key()
+    {
+        var product = new Product("SKU-1", "Pictured", null, null);
+
+        Assert.Null(product.SetImage("products/1/a.webp"));
+        Assert.Equal("products/1/a.webp", product.SetImage("products/1/b.webp"));
+        Assert.Equal("products/1/b.webp", product.RemoveImage());
+        Assert.Null(product.ImageKey);
+        Assert.Null(product.RemoveImage());
+        Assert.Throws<BusinessRuleException>(() => product.SetImage(" "));
+    }
+
     [Theory]
     [InlineData("", "Name")]
     [InlineData("SKU-1", " ")]

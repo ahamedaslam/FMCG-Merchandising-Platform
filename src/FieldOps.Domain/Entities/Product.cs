@@ -16,6 +16,9 @@ public class Product : ITimestamped
     public int? ImportId { get; private set; }
     public ProductImport? Import { get; private set; }
 
+    /// <summary>Where the product's image is stored (a storage key, not a URL); null when it has none.</summary>
+    public string? ImageKey { get; private set; }
+
     private Product() { } // for EF Core
 
     public Product(string sku, string name, string? brand, string? category)
@@ -45,6 +48,24 @@ public class Product : ITimestamped
         if (Id != 0 || Import is not null)
             throw new BusinessRuleException("Only a new product can be linked to its import.");
         Import = import;
+    }
+
+    /// <summary>Sets or replaces the image. Returns the previous key, whose file the caller removes.</summary>
+    public string? SetImage(string imageKey)
+    {
+        if (string.IsNullOrWhiteSpace(imageKey))
+            throw new BusinessRuleException("Image key is required.");
+        var previous = ImageKey;
+        ImageKey = imageKey;
+        return previous;
+    }
+
+    /// <summary>Removes the image. Returns the removed key (null if there was none).</summary>
+    public string? RemoveImage()
+    {
+        var previous = ImageKey;
+        ImageKey = null;
+        return previous;
     }
 
     public void Activate() => IsActive = true;

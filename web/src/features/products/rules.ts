@@ -12,3 +12,16 @@ export const productSchema = z.object({
   brand: optionalText('Brand', 100),
   category: optionalText('Category', 100),
 });
+
+/** What the product form will do with the image when it is saved. */
+export type ImageChange = { kind: 'keep' } | { kind: 'set'; file: File } | { kind: 'remove' };
+
+/** Same limits as the API (ProductImages); the server checks the real content again. */
+export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+export function checkImageFile(file: File): string | null {
+  if (!IMAGE_TYPES.includes(file.type)) return 'Choose a JPG, PNG or WebP image.';
+  if (file.size > MAX_IMAGE_BYTES) return 'The image must be at most 5 MB.';
+  return null;
+}
