@@ -69,6 +69,12 @@ dotnet user-secrets set "Seed:ManagerPassword" "YOUR_MANAGER_PASSWORD" --project
 | `Cors:AllowedOrigins` | `Cors__AllowedOrigins__0` … | empty | Only needed if the frontend is served from another origin |
 | `DataProtection:KeysPath` | `DataProtection__KeysPath` | user profile | Folder for the keys that encrypt the session cookie; set it in containers so sign-ins survive a redeploy |
 | `ForwardedHeaders:Enabled` | `ForwardedHeaders__Enabled` | `false` | `true` only behind an HTTPS reverse proxy that is the sole way to reach the API |
+| `Storage:Provider` | `Storage__Provider` | `Local` | Where product images go: `Local` (a folder) or `S3` (a private bucket; the API serves the images). Checked at startup |
+| `Storage:LocalPath` | `Storage__LocalPath` | `App_Data/files` under the API folder | The folder for `Local`; `/files` (a volume) in Docker. Back it up with the database |
+| `Storage:S3:BucketName` | `Storage__S3__BucketName` | — | Bucket for `S3` (keep it private) |
+| `Storage:S3:Region` | `Storage__S3__Region` | — | AWS region, e.g. `me-south-1` |
+| `Storage:S3:ServiceUrl` | `Storage__S3__ServiceUrl` | empty | Only for S3-compatible services (Cloudflare R2, MinIO); empty for AWS |
+| `Storage:S3:AccessKeyId` / `SecretAccessKey` | `Storage__S3__AccessKeyId` / `Storage__S3__SecretAccessKey` | empty | **Secret**: user-secrets or env vars only. Empty = default AWS credentials (e.g. an IAM role) |
 | `ASPNETCORE_ENVIRONMENT` | — | `Production` (`Development` via launch profiles) | Development turns on Swagger UI and sample products. Production/Staging turn on HTTPS redirection, HSTS and Secure cookies. |
 
 The frontend dev server reads one variable: `FIELDOPS_API_URL` (default `http://localhost:5180`), which

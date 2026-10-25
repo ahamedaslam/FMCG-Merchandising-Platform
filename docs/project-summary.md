@@ -16,6 +16,9 @@ What was delivered, what it doesn't do yet, and what to build next.
   in each row; the server checks every row again and saves all of them or none. The page also lists
   the import history (file, rows, who, when). Imported products carry an **Imported** badge in the
   product list; the badge, and "View products" in the history, list just the products from that import.
+  **Product images:** add, replace or remove an image in the New/Edit product dialog (JPG, PNG or WebP
+  up to 5 MB; shrunk to 600 × 600 WebP). The product list shows a thumbnail. Images are stored in a
+  folder or a private S3 bucket (`Storage:Provider`) and served only to signed-in users.
 - **Field employees:** register with an initial password, edit, reset the password, activate and
   deactivate. A deactivated employee can't sign in, and any open session ends within about 1 minute.
 - **Visits:**
@@ -117,7 +120,12 @@ What was delivered, what it doesn't do yet, and what to build next.
 - **Swagger UI is only available in Development.** In other environments use `docs/api.md`.
 - **No self-service password reset by email.** The manager resets passwords. There's also no
   multi-factor sign-in.
-- **No exports or photos.** Reports can't be exported (CSV/Excel), and there are no shelf photos.
+- **No exports or shelf photos.** Reports can't be exported (CSV/Excel), and employees can't attach
+  shelf photos to a visit.
+- **Product images only in the product dialog and list.** The employee's visit screen and the
+  manager's visit/report pages don't show them yet. The Excel import can't carry images (add them
+  in Edit). Switching `Storage:Provider` doesn't move images already stored (copy them once, e.g.
+  `aws s3 sync`; the folder layout matches the bucket keys).
 - **Product import only creates products.** It never updates existing ones: a SKU that already
   exists rejects the whole import. Only `.xlsx` is accepted (not `.xls` or CSV). The Excel file is
   read in the browser and never uploaded or stored; only its name goes into the import history.

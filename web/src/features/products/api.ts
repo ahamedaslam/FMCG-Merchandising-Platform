@@ -15,6 +15,8 @@ export interface Product {
   /** The Excel import that created it; null when it was created on its own. */
   importId: number | null;
   importFileName: string | null;
+  /** The product image (versioned, so it changes when the image does); null when there is none. */
+  imageUrl: string | null;
 }
 
 export interface CreateProductRequest { sku: string; name: string; brand: string | null; category: string | null }
@@ -77,6 +79,17 @@ export const useActivateProduct = () =>
 
 export const useDeactivateProduct = () =>
   useProductMutation((id: number) => api<Product>(`/api/products/${id}/deactivate`, { method: 'POST' }));
+
+/** Sent as form field "file"; the server checks, shrinks and stores it. */
+export const useUploadProductImage = () =>
+  useProductMutation(({ id, file }: { id: number; file: File }) => {
+    const form = new FormData();
+    form.append('file', file);
+    return api<Product>(`/api/products/${id}/image`, { method: 'PUT', body: form });
+  });
+
+export const useRemoveProductImage = () =>
+  useProductMutation((id: number) => api<Product>(`/api/products/${id}/image`, { method: 'DELETE' }));
 
 export const useImportProducts = () =>
   useProductMutation((body: ImportProductsRequest) =>
