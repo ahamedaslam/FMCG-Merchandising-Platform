@@ -2,6 +2,7 @@
 #
 #   runtime  – the API, serving the built React app from wwwroot (one origin, like production)
 #   migrate  – a one-off job that applies the EF Core migrations with psql (never at API startup)
+#   render   – runtime + psql + migration script, for Render (render.yaml); the default (last) stage
 
 # ── 1. Frontend: typecheck + Vite build → /repo/src/FieldOps.Api/wwwroot ──
 FROM node:24-bookworm-slim AS web
@@ -47,3 +48,18 @@ USER $APP_UID
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "FieldOps.Api.dll"]
+
+# ── 5. Render (render.yaml): the runtime image plus psql and the migration script ──
+# Last stage on purpose: Render builds the last stage. docker compose picks "runtime"/"migrate" by name.
+# Starts as root only to prepare the persistent disk; render-start.sh then runs the API as APP_UID.
+FROM runtime AS render
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends postgresql-client \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=migrations /migrate.sql /app/migrate.sql
+COPY deploy/render-start.sh deploy/render-migrate.sh /app/
+RUN chmod 755 /app/render-start.sh /app/render-migrate.sh
+# CMD, not ENTRYPOINT: Render's pre-deploy command (/app/render-migrate.sh) then replaces it cleanly.
+ENTRYPOINT []
+CMD ["/app/render-start.sh"]
