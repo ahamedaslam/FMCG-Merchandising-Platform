@@ -18,10 +18,10 @@ export type ImageChange = { kind: 'keep' } | { kind: 'set'; file: File } | { kin
 
 /** Same limits as the API (ProductImages); the server checks the real content again. */
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // below Vercel's 4.5 MB request limit
 
 export function checkImageFile(file: File): string | null {
   if (!IMAGE_TYPES.includes(file.type)) return 'Choose a JPG, PNG or WebP image.';
-  if (file.size > MAX_IMAGE_BYTES) return 'The image must be at most 5 MB.';
+  if (file.size > MAX_IMAGE_BYTES) return 'The image must be at most 4 MB.';
   return null;
 }

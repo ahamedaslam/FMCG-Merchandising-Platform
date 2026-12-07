@@ -129,7 +129,7 @@ public class ProductImageTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task A_file_over_5_MB_is_refused()
+    public async Task A_file_over_4_MB_is_refused()
     {
         var client = await factory.LoggedInAsManagerAsync();
         var product = await CreateProductAsync(client);

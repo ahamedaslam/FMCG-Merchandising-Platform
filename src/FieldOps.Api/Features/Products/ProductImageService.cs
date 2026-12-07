@@ -16,7 +16,7 @@ public class ProductImageService(AppDbContext db, IFileStorage storage, ILogger<
         if (file is null || file.Length == 0)
             throw Invalid("Choose an image file.");
         if (file.Length > ProductImages.MaxUploadBytes)
-            throw Invalid("The image must be at most 5 MB.");
+            throw Invalid("The image must be at most 4 MB.");
 
         var product = await FindAsync(productId, ct);
 

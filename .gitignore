@@ -487,3 +487,6 @@ src/FieldOps.Api/wwwroot/*
 
 # Uploaded files (product images) with the default local storage (Storage:LocalPath empty)
 src/FieldOps.Api/App_Data/
+
+# Vercel CLI (project link created by `vercel dev` / `vercel link`)
+.vercel/

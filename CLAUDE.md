@@ -62,6 +62,9 @@ database/                   Reference SQL (schema, scenario walk-through)
   mutations on one employee visit share `scope` so taps save in order.
 - Deployment settings, both off unless configured: `DataProtection:KeysPath` (cookie keys survive container
   redeploys) and `ForwardedHeaders:Enabled` (only behind an HTTPS proxy that is the sole entry point).
+- Hosting: **Vercel** Container runtime (Beta) from `Dockerfile.vercel` (chiseled-extra image, port 8080, images +
+  sign-in keys in the DB, Neon PostgreSQL; guide `docs/deployment-vercel.md`). Vercel refuses requests > 4.5 MB,
+  hence the 4 MB image limit. `render.yaml` + `./Dockerfile` (last stage = Render) remain as an alternative.
 - Enums are strings on the wire. The string-enum converter is registered for BOTH controllers (`AddJsonOptions`)
   and `ConfigureHttpJsonOptions` (what the OpenAPI generator reads); keep them in step.
 - XML doc comments (`///`) on controllers/DTOs are published in OpenAPI → Swagger. `docs/api.md` is generated
