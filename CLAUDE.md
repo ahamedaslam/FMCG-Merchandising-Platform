@@ -15,8 +15,8 @@ spec — read it before changing scope). The developer is learning: explain chan
 
 ## Phase status
 1 Analysis ✅ · 2 Architecture ✅ · 3 Database ✅ · 4 Backend ✅ · 5 Frontend ✅ · 6 End-to-end integration ✅
-(approved 2026-10-10; results: `docs/phase6-verification.md`) · **7 Docs & deployment — done, awaiting user approval**
-After Phase 7 the MVP is complete. New work = a new, user-requested change; start from `docs/project-summary.md`
+(approved 2026-10-10; results: `docs/phase6-verification.md`) · 7 Docs & deployment ✅ (approved 2026-10-10)
+**The MVP is complete.** New work = a new, user-requested change; start from `docs/project-summary.md`
 ("Recommended future improvements") and follow `docs/git-workflow.md` (branch per change, all checks green).
 
 ## Stack (versions pinned; don't upgrade casually)
