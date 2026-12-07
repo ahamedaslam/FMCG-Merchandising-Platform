@@ -19,6 +19,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider c
     public DbSet<StoredFile> StoredFiles => Set<StoredFile>();
     public DbSet<DataProtectionKeyRow> DataProtectionKeys => Set<DataProtectionKeyRow>();
 
+    /// <summary>Only used with Demo:Enabled: the days on which the demo data was reset.</summary>
+    public DbSet<Features.Demo.DemoReset> DemoResets => Set<Features.Demo.DemoReset>();
+
     /// <summary>Users in the Employee role, as one SQL query (no separate role lookup).</summary>
     public IQueryable<ApplicationUser> Employees() =>
         Users.Where(u => UserRoles.Any(ur => ur.UserId == u.Id &&

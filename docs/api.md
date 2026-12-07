@@ -625,3 +625,34 @@ Returns the signed-in user. The frontend calls this on load to restore the sessi
 
 Responses:
 - **200** The current user.
+- **401** Not signed in, or the session is no longer valid.
+
+## Demo
+
+Only meaningful when the server has `Demo:Enabled=true` (a public showcase; off by default). While it is
+on, `PUT /api/employees/{id}`, `POST .../deactivate` and `POST .../reset-password` answer **409** for the
+shared demo employee account.
+
+### `GET /api/demo` (anonymous)
+
+Tells the login page whether to show the demo buttons.
+
+Responses:
+- **200** `{ "enabled": true | false }`
+
+### `POST /api/demo/sign-in` (anonymous, CSRF header required)
+
+Signs in to the shared demo manager or demo field employee account, without a password, and sets the
+same session cookie as a login. The first demo sign-in of each day (Riyadh time) first replaces all
+business data (stores, products, employees, visits) with fresh sample data; manager accounts are kept.
+
+Body: `DemoSignInRequest`
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `role` | `Manager` \| `Employee` | yes | which demo account |
+
+Responses:
+- **200** Signed in. Returns the current user, like a normal login.
+- **400** Role missing or not `Manager` / `Employee`.
+- **404** The demo is not enabled on this server.

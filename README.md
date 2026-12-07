@@ -70,6 +70,7 @@ dotnet user-secrets set "Seed:ManagerPassword" "YOUR_MANAGER_PASSWORD" --project
 | `DataProtection:KeysPath` | `DataProtection__KeysPath` | user profile | Folder for the keys that encrypt the session cookie; set it in containers so sign-ins survive a redeploy |
 | `DataProtection:StoreInDatabase` | `DataProtection__StoreInDatabase` | `false` | `true` keeps those keys in the database instead (hosts with no permanent disk, e.g. Vercel, Render free) |
 | `ForwardedHeaders:Enabled` | `ForwardedHeaders__Enabled` | `false` | `true` only behind an HTTPS reverse proxy that is the sole way to reach the API |
+| `Demo:Enabled` | `Demo__Enabled` | `false` | `true` adds **Try as Manager / Try as Field employee** buttons to the login page (shared demo accounts, no password). **The first demo sign-in of each day deletes all stores, products, employees and visits** and loads fresh sample data; manager accounts are kept. Only for a public showcase, never with real data |
 | `Storage:Provider` | `Storage__Provider` | `Local` | Where product images go: `Local` (a folder), `S3` (a private bucket) or `Database` (a table; for hosts with no permanent disk). The API always serves them. Checked at startup |
 | `Storage:LocalPath` | `Storage__LocalPath` | `App_Data/files` under the API folder | The folder for `Local`; `/files` (a volume) in Docker. Back it up with the database |
 | `Storage:S3:BucketName` | `Storage__S3__BucketName` | — | Bucket for `S3` (keep it private) |
@@ -176,7 +177,8 @@ $env:E2E_BASE_URL = "http://localhost:5180"; npm run e2e
 | `PLAYWRIGHT_CHROMIUM_PATH` | Use an already-installed Chromium |
 
 > The browser tests **create data** (stores, employees, visits with random names) in whatever database
-> the API uses. Use a development or Docker database, never real data.
+> the API uses. Use a development or Docker database, never real data. `e2e/demo.spec.ts` runs only when
+> the server has `Demo:Enabled=true`, and then its first demo sign-in of the day wipes the business data.
 
 ## 8. API documentation
 
@@ -220,7 +222,8 @@ network, place an HTTPS reverse proxy in front of the API and set `BEHIND_PROXY=
 
 **Putting FieldOps online:** [docs/deployment-vercel.md](docs/deployment-vercel.md) (Vercel + Neon, free
 plans), [docs/deployment-render.md](docs/deployment-render.md) (Render) or
-[docs/deployment.md](docs/deployment.md) (your own server with automatic HTTPS).
+[docs/deployment.md](docs/deployment.md) (your own server with automatic HTTPS). For a public portfolio
+link that visitors can try without an account, see "One-click demo" in the Vercel guide.
 
 ## 10. Project status
 

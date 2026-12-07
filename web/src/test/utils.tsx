@@ -19,6 +19,11 @@ export interface FakeApi {
   calls: { method: string; path: string; body: unknown; headers: Headers }[];
 }
 
+/** Requests most tests don't care about. A test's own handler for the same route wins. */
+const defaultHandlers: Record<string, Handler> = {
+  'GET /api/demo': () => ({ body: { enabled: false } }), // the login page asks whether to offer the demo
+};
+
 export function fakeApi(handlers: Record<string, Handler>): FakeApi {
   const calls: FakeApi['calls'] = [];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -28,7 +33,7 @@ export function fakeApi(handlers: Record<string, Handler>): FakeApi {
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
     calls.push({ method, path: url.pathname + url.search, body, headers });
 
-    const handler = handlers[`${method} ${url.pathname}`];
+    const handler = handlers[`${method} ${url.pathname}`] ?? defaultHandlers[`${method} ${url.pathname}`];
     if (!handler) throw new Error(`Unexpected request in test: ${method} ${url.pathname}`);
     const result = await handler({ url, method, body, headers });
     const status = result.status ?? 200;

@@ -21,7 +21,7 @@ namespace FieldOps.IntegrationTests.Infrastructure;
 ///  2. Otherwise → Testcontainers starts a disposable postgres:17 container (requires Docker).
 /// Never point this at a database you care about: tests create and drop their own database only.
 /// </summary>
-public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string ManagerEmail = "manager@test.local";
     public const string ManagerPassword = "Manager#2026";
@@ -88,6 +88,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // Uploaded images go to a throwaway folder, never the developer's own files.
         builder.UseSetting("Storage:Provider", "Local");
         builder.UseSetting("Storage:LocalPath", StoragePath);
+        ConfigureSettings(builder);
 
         builder.ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Warning));
 
@@ -97,6 +98,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<TimeProvider>(Clock);
         });
     }
+
+    /// <summary>Extra settings for a variant of the API (see <see cref="DemoApiFactory"/>).</summary>
+    protected virtual void ConfigureSettings(IWebHostBuilder builder) { }
 
     /// <summary>A client with its own cookie jar, sending the CSRF header like the real frontend.</summary>
     public HttpClient CreateApiClient()
@@ -138,4 +142,19 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 public class ApiCollection : ICollectionFixture<ApiFactory>
 {
     public const string Name = "api";
+}
+
+/// <summary>
+/// The API with Demo:Enabled = true. A demo reset deletes all business data, so this variant gets its
+/// own database and its own collection: the other test classes never see it.
+/// </summary>
+public sealed class DemoApiFactory : ApiFactory
+{
+    protected override void ConfigureSettings(IWebHostBuilder builder) => builder.UseSetting("Demo:Enabled", "true");
+}
+
+[CollectionDefinition(Name)]
+public class DemoCollection : ICollectionFixture<DemoApiFactory>
+{
+    public const string Name = "demo";
 }
