@@ -331,12 +331,12 @@ Files are stored by `Storage:Provider` (a local folder or a private S3 bucket) a
 #### `PUT /api/products/{id}/image` (manager)
 
 Sets or replaces the image. Body: `multipart/form-data` with the file in field **`file`**: a JPG, PNG
-or WebP up to 5 MB. The server checks the real file content (not the name), turns phone photos upright,
+or WebP up to 4 MB. The server checks the real file content (not the name), turns phone photos upright,
 shrinks it to fit 600 × 600 (never enlarges) and stores it as WebP. Returns the product with its new `imageUrl`.
 
 Responses:
 - **200** The product.
-- **400** No file, over 5 MB, or not a JPG/PNG/WebP image (error key `file`). Nothing is stored.
+- **400** No file, over 4 MB, or not a JPG/PNG/WebP image (error key `file`). Nothing is stored.
 - **403** Not a manager. **404** Unknown product.
 
 #### `DELETE /api/products/{id}/image` (manager)

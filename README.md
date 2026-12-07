@@ -68,7 +68,7 @@ dotnet user-secrets set "Seed:ManagerPassword" "YOUR_MANAGER_PASSWORD" --project
 | `Business:TimeZone` | `Business__TimeZone` | `Asia/Riyadh` | Decides "today" (start allowed, overdue, planned date not in the past) |
 | `Cors:AllowedOrigins` | `Cors__AllowedOrigins__0` … | empty | Only needed if the frontend is served from another origin |
 | `DataProtection:KeysPath` | `DataProtection__KeysPath` | user profile | Folder for the keys that encrypt the session cookie; set it in containers so sign-ins survive a redeploy |
-| `DataProtection:StoreInDatabase` | `DataProtection__StoreInDatabase` | `false` | `true` keeps those keys in the database instead (hosts with no permanent disk, e.g. Render free) |
+| `DataProtection:StoreInDatabase` | `DataProtection__StoreInDatabase` | `false` | `true` keeps those keys in the database instead (hosts with no permanent disk, e.g. Vercel, Render free) |
 | `ForwardedHeaders:Enabled` | `ForwardedHeaders__Enabled` | `false` | `true` only behind an HTTPS reverse proxy that is the sole way to reach the API |
 | `Storage:Provider` | `Storage__Provider` | `Local` | Where product images go: `Local` (a folder), `S3` (a private bucket) or `Database` (a table; for hosts with no permanent disk). The API always serves them. Checked at startup |
 | `Storage:LocalPath` | `Storage__LocalPath` | `App_Data/files` under the API folder | The folder for `Local`; `/files` (a volume) in Docker. Back it up with the database |
@@ -217,6 +217,10 @@ What the containers do:
 
 Port 8080 is bound to this computer only, and the containers serve plain HTTP. **To put it on a
 network, place an HTTPS reverse proxy in front of the API and set `BEHIND_PROXY=true` in `.env`.**
+
+**Putting FieldOps online:** [docs/deployment-vercel.md](docs/deployment-vercel.md) (Vercel + Neon, free
+plans), [docs/deployment-render.md](docs/deployment-render.md) (Render) or
+[docs/deployment.md](docs/deployment.md) (your own server with automatic HTTPS).
 
 ## 10. Project status
 

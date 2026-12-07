@@ -30,7 +30,7 @@ public class ProductImagesController(ProductImageService images) : ControllerBas
         return File(content, ProductImages.ContentType, lastModified: null, entityTag: new EntityTagHeaderValue($"\"{version}\""));
     }
 
-    /// <summary>Sets or replaces the image: a JPG, PNG or WebP up to 5 MB, sent as form field "file".</summary>
+    /// <summary>Sets or replaces the image: a JPG, PNG or WebP up to 4 MB, sent as form field "file".</summary>
     /// <remarks>The server shrinks it to fit 600 × 600, turns phone photos upright and stores it as WebP.</remarks>
     /// <response code="200">The product, with its new imageUrl.</response>
     /// <response code="400">No file, too big, or not a JPG/PNG/WebP image (error key "file").</response>

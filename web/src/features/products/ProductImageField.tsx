@@ -40,7 +40,7 @@ export function ProductImageField({ currentUrl, value, onChange, error }: {
   };
 
   return (
-    <Input.Wrapper label="Image" description="JPG, PNG or WebP, up to 5 MB. It is shrunk to fit 600 × 600." error={pickError ?? error}>
+    <Input.Wrapper label="Image" description="JPG, PNG or WebP, up to 4 MB. It is shrunk to fit 600 × 600." error={pickError ?? error}>
       <Group mt={6} gap="md" align="center" wrap="nowrap">
         <ProductThumb src={shown} alt="Product image preview" size={88} />
         <Stack gap={6}>

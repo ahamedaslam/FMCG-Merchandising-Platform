@@ -17,7 +17,7 @@ What was delivered, what it doesn't do yet, and what to build next.
   the import history (file, rows, who, when). Imported products carry an **Imported** badge in the
   product list; the badge, and "View products" in the history, list just the products from that import.
   **Product images:** add, replace or remove an image in the New/Edit product dialog (JPG, PNG or WebP
-  up to 5 MB; shrunk to 600 × 600 WebP). The product list shows a thumbnail. Images are stored in a
+  up to 4 MB, which keeps uploads under Vercel's 4.5 MB request limit; shrunk to 600 × 600 WebP). The product list shows a thumbnail. Images are stored in a
   folder or a private S3 bucket (`Storage:Provider`) and served only to signed-in users.
 - **Field employees:** register with an initial password, edit, reset the password, activate and
   deactivate. A deactivated employee can't sign in, and any open session ends within about 1 minute.

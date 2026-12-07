@@ -10,7 +10,11 @@ namespace FieldOps.Api.Features.Products;
 /// </summary>
 public static class ProductImages
 {
-    public const long MaxUploadBytes = 5 * 1024 * 1024;
+    /// <summary>
+    /// 4 MB: Vercel refuses any request over 4.5 MB before it reaches the app, so the file plus the
+    /// form's overhead must stay below that (docs/deployment-vercel.md). The frontend mirrors it.
+    /// </summary>
+    public const long MaxUploadBytes = 4 * 1024 * 1024;
     public const int MaxSide = 600;
     public const string ContentType = "image/webp";
 

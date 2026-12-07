@@ -1,0 +1,55 @@
+# FieldOps on Vercel (Container runtime). See docs/deployment-vercel.md.
+#
+# Vercel builds this file (not ./Dockerfile, whose last stage is for Render) and runs the image as a
+# Vercel Function: one HTTPS address for the website and the API.
+#
+# Stages 1 and 2 are the same as in ./Dockerfile (plus trimming native files): keep them in step.
+# Differences in the runtime image:
+#   - a small "chiseled" base: no shell or package manager, runs as the non-root "app" user
+#   - no migrations inside: they are applied separately, before a deploy (explicit step, as everywhere)
+#   - the settings every Vercel deployment needs are set here; secrets are not (they are project
+#     environment variables in Vercel)
+
+# ── 1. Frontend: typecheck + Vite build → /repo/src/FieldOps.Api/wwwroot ──
+FROM node:24-bookworm-slim AS web
+WORKDIR /repo/web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
+# ── 2. Backend: locked restore, Release publish ──
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS api
+WORKDIR /repo
+COPY global.json Directory.Build.props Directory.Packages.props ./
+COPY src/FieldOps.Domain/FieldOps.Domain.csproj src/FieldOps.Domain/packages.lock.json src/FieldOps.Domain/
+COPY src/FieldOps.Api/FieldOps.Api.csproj src/FieldOps.Api/packages.lock.json src/FieldOps.Api/
+RUN dotnet restore src/FieldOps.Api --locked-mode
+COPY src/ src/
+# The publish output carries SkiaSharp's native library for every platform (~470 MB, mostly Windows).
+# The container only needs Linux: dropping the rest shrinks the image from ~900 MB to ~290 MB, so it
+# starts faster when Vercel wakes it.
+RUN dotnet publish src/FieldOps.Api -c Release --no-restore -o /out \
+    && find /out/runtimes -mindepth 1 -maxdepth 1 ! -name linux-x64 ! -name linux-arm64 -exec rm -rf {} +
+
+# ── 3. Runtime ──
+# "-extra" includes time-zone data and ICU: "today" is computed in Asia/Riyadh (Business:TimeZone).
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra
+WORKDIR /app
+COPY --from=api /out ./
+COPY --from=web /repo/src/FieldOps.Api/wwwroot ./wwwroot
+
+# ASPNETCORE_HTTP_PORTS / PORT: the app listens on 8080 (a non-root user can't use port 80), and the
+#   Vercel project must have PORT=8080 so Vercel sends traffic there.
+# ForwardedHeaders__Enabled: Vercel's proxy is the only way in and it handles HTTPS.
+# Storage__Provider / DataProtection__StoreInDatabase: the container's disk is read-only and
+#   temporary, so product images and the sign-in keys are kept in the database.
+# DOTNET_EnableDiagnostics=0: no debugger/profiler endpoints (as in Vercel's .NET guide).
+ENV ASPNETCORE_HTTP_PORTS=8080 \
+    PORT=8080 \
+    ForwardedHeaders__Enabled=true \
+    Storage__Provider=Database \
+    DataProtection__StoreInDatabase=true \
+    DOTNET_EnableDiagnostics=0
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "FieldOps.Api.dll"]
