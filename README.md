@@ -11,6 +11,7 @@ submits. The manager follows everything on a dashboard and reads the submitted r
 
 | Read next | |
 |---|---|
+| [docs/fieldops-complete-guide.md](docs/fieldops-complete-guide.md) ([PDF](docs/FieldOps-Complete-Guide.pdf)) | **Start here:** beginner's guide to the whole app with screenshots — every menu, API, table and rule |
 | [docs/architecture.md](docs/architecture.md) | Architecture, folder structure, ER diagram, visit lifecycle, security model |
 | [docs/api.md](docs/api.md) | API reference (also Swagger UI at `/swagger` in Development) |
 | [docs/project-summary.md](docs/project-summary.md) | Features, known limitations, future improvements |
