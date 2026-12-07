@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/client';
 import type { Role } from '../../api/types';
 
@@ -36,16 +36,37 @@ export function useCurrentUser() {
   });
 }
 
+/** Drop anything cached for a previous user before showing this user's screens. */
+function startSession(queryClient: QueryClient, user: CurrentUser) {
+  queryClient.clear();
+  queryClient.setQueryData(authKeys.me, user);
+}
+
 export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (credentials: { email: string; password: string }) =>
       api<CurrentUser>('/api/auth/login', { method: 'POST', body: credentials }),
-    onSuccess: (user) => {
-      // Drop anything cached for a previous user before showing this user's screens.
-      queryClient.clear();
-      queryClient.setQueryData(authKeys.me, user);
-    },
+    onSuccess: (user) => startSession(queryClient, user),
+  });
+}
+
+/** Whether this server offers the one-click demo (a public showcase; off unless Demo:Enabled is set). */
+export function useDemoInfo() {
+  return useQuery({
+    queryKey: ['demo'] as const,
+    queryFn: () => api<{ enabled: boolean }>('/api/demo'),
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
+/** Signs in to the shared demo account for a role. The server sets the same session cookie as a login. */
+export function useDemoSignIn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (role: Role) => api<CurrentUser>('/api/demo/sign-in', { method: 'POST', body: { role } }),
+    onSuccess: (user) => startSession(queryClient, user),
   });
 }
 

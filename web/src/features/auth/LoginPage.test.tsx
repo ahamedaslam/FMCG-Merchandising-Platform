@@ -79,4 +79,66 @@ describe('LoginPage', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/stores'));
   });
+
+  describe('one-click demo', () => {
+    const demoOn = { 'GET /api/demo': () => ({ body: { enabled: true } }) };
+
+    it('is not offered when the server has the demo switched off', async () => {
+      const server = fakeApi({ 'GET /api/auth/me': signedInAs(null) }); // GET /api/demo → { enabled: false }
+      renderApp('/login');
+
+      await screen.findByRole('button', { name: 'Sign in' });
+      await waitFor(() => expect(server.calls.some((c) => c.path === '/api/demo')).toBe(true));
+      expect(screen.queryByRole('button', { name: 'Try as Manager' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Try as Field employee' })).not.toBeInTheDocument();
+    });
+
+    it('Try as Manager signs in without a password and opens the dashboard', async () => {
+      const server = fakeApi({
+        'GET /api/auth/me': signedInAs(null),
+        ...demoOn,
+        'POST /api/demo/sign-in': () => ({ body: { ...manager, email: 'demo.manager@example.com', fullName: 'Demo Manager' } }),
+      });
+      const { router } = renderApp('/login');
+
+      expect(await screen.findByText(/reset every day/)).toBeInTheDocument();
+      await userEvent.setup().click(await screen.findByRole('button', { name: 'Try as Manager' }));
+
+      await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'));
+      const call = server.calls.find((c) => c.path === '/api/demo/sign-in');
+      expect(call?.body).toEqual({ role: 'Manager' });
+      expect(call?.headers.get('X-FieldOps-Client')).toBeTruthy(); // CSRF header, like every unsafe request
+      expect(server.calls.filter((c) => c.path === '/api/auth/login')).toHaveLength(0);
+    });
+
+    it('Try as Field employee opens My visits', async () => {
+      const server = fakeApi({
+        'GET /api/auth/me': signedInAs(null),
+        ...demoOn,
+        'POST /api/demo/sign-in': () => ({ body: ahmed }),
+      });
+      const { router } = renderApp('/login');
+
+      await userEvent.setup().click(await screen.findByRole('button', { name: 'Try as Field employee' }));
+
+      await waitFor(() => expect(router.state.location.pathname).toBe('/my/visits'));
+      expect(server.calls.find((c) => c.path === '/api/demo/sign-in')?.body).toEqual({ role: 'Employee' });
+    });
+
+    it("shows the server's message when the demo sign-in fails", async () => {
+      fakeApi({
+        'GET /api/auth/me': signedInAs(null),
+        ...demoOn,
+        'POST /api/demo/sign-in': () => ({
+          status: 404, body: { title: 'Not found.', detail: 'The demo is not available on this server.', status: 404 },
+        }),
+      });
+      const { router } = renderApp('/login');
+
+      await userEvent.setup().click(await screen.findByRole('button', { name: 'Try as Manager' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('The demo is not available on this server.');
+      expect(router.state.location.pathname).toBe('/login');
+    });
+  });
 });

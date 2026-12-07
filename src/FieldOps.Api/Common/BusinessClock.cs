@@ -10,6 +10,9 @@ public interface IBusinessClock
 {
     DateTimeOffset UtcNow { get; }
     DateOnly Today { get; }
+
+    /// <summary>The instant at which a local time on a business day happens (e.g. 09:30 Riyadh time).</summary>
+    DateTimeOffset At(DateOnly day, TimeOnly time);
 }
 
 public class BusinessClock : IBusinessClock
@@ -27,4 +30,10 @@ public class BusinessClock : IBusinessClock
     public DateTimeOffset UtcNow => _time.GetUtcNow();
 
     public DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(UtcNow, _zone).DateTime);
+
+    public DateTimeOffset At(DateOnly day, TimeOnly time)
+    {
+        var local = day.ToDateTime(time);
+        return new DateTimeOffset(local, _zone.GetUtcOffset(local)).ToUniversalTime();
+    }
 }

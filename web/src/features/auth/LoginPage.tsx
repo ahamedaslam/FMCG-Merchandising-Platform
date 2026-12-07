@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Alert, Box, Button, Center, Paper, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Box, Button, Center, Divider, Paper, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
 import { IconAlertCircle } from '@tabler/icons-react';
 import { useForm } from 'react-hook-form';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { ApiError } from '../../api/client';
-import { homePathFor, useCurrentUser, useLogin } from './api';
+import type { Role } from '../../api/types';
+import { homePathFor, useCurrentUser, useDemoInfo, useDemoSignIn, useLogin } from './api';
 
 /**
  * Frontend checks only spare the user a round trip; the server re-validates everything and is the
@@ -23,6 +24,8 @@ export function LoginPage() {
   const location = useLocation();
   const { data: currentUser } = useCurrentUser();
   const login = useLogin();
+  const demoInfo = useDemoInfo();
+  const demoSignIn = useDemoSignIn();
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -32,7 +35,7 @@ export function LoginPage() {
   const returnTo = (location.state as { from?: string } | null)?.from;
 
   // Already signed in (e.g. pressed Back after logging in): go home.
-  if (currentUser && !login.isPending) return <Navigate to={returnTo ?? homePathFor(currentUser.role)} replace />;
+  if (currentUser && !login.isPending && !demoSignIn.isPending) return <Navigate to={returnTo ?? homePathFor(currentUser.role)} replace />;
 
   const onSubmit = handleSubmit((values) =>
     login.mutate(values, {
@@ -40,7 +43,14 @@ export function LoginPage() {
     }),
   );
 
+  const tryAs = (role: Role) =>
+    demoSignIn.mutate(role, {
+      onSuccess: (user) => navigate(returnTo ?? homePathFor(user.role), { replace: true }),
+    });
+
   const failure = login.error instanceof ApiError ? login.error : null;
+  const demoFailure = demoSignIn.error instanceof ApiError ? demoSignIn.error : null;
+  const busy = login.isPending || demoSignIn.isPending;
 
   return (
     <Center mih="100dvh" p="md" bg="var(--mantine-color-gray-0)">
@@ -72,11 +82,34 @@ export function LoginPage() {
               error={errors.password?.message}
               {...register('password')}
             />
-            <Button type="submit" loading={login.isPending} fullWidth>
+            <Button type="submit" loading={login.isPending} disabled={demoSignIn.isPending} fullWidth>
               Sign in
             </Button>
           </Stack>
         </form>
+
+        {/* Only on a showcase deployment (Demo:Enabled). The server decides; this just asks. */}
+        {demoInfo.data?.enabled && (
+          <Stack gap="xs" mt="lg">
+            <Divider label="No account? Try the demo" labelPosition="center" />
+            {demoSignIn.error && (
+              <Alert color="red" icon={<IconAlertCircle size={18} />} title={demoFailure?.title ?? 'The demo is not available.'} role="alert">
+                {demoFailure ? demoFailure.problem.detail : 'Please try again.'}
+              </Alert>
+            )}
+            <Button variant="light" fullWidth disabled={busy && demoSignIn.variables !== 'Manager'}
+              loading={demoSignIn.isPending && demoSignIn.variables === 'Manager'} onClick={() => tryAs('Manager')}>
+              Try as Manager
+            </Button>
+            <Button variant="light" fullWidth disabled={busy && demoSignIn.variables !== 'Employee'}
+              loading={demoSignIn.isPending && demoSignIn.variables === 'Employee'} onClick={() => tryAs('Employee')}>
+              Try as Field employee
+            </Button>
+            <Text size="xs" c="dimmed" ta="center">
+              No password needed. Everyone shares the same sample data, which is reset every day.
+            </Text>
+          </Stack>
+        )}
       </Paper>
     </Center>
   );

@@ -68,6 +68,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<Features.MyVisits.MyVisitService>();
         services.AddScoped<Features.Dashboard.DashboardService>();
         services.AddScoped<Features.Reports.ReportService>();
+        services.AddOptions<Features.Demo.DemoOptions>().BindConfiguration(Features.Demo.DemoOptions.Section);
+        services.AddScoped<Features.Demo.DemoService>();
         return services;
     }
 

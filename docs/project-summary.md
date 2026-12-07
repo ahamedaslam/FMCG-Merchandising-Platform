@@ -71,6 +71,12 @@ What was delivered, what it doesn't do yet, and what to build next.
   - Swagger UI in Development, showing the descriptions written in the code
   - [`api.md`](api.md) and [`openapi.v1.json`](openapi.v1.json)
 - **Docker Compose** setup (PostgreSQL + API + a one-off migration job).
+- **One-click demo** (`Demo:Enabled`, off by default) for a public showcase link: the login page offers
+  **Try as Manager** and **Try as Field employee**, which sign in to shared demo accounts without a
+  password. The first demo sign-in of each day replaces all business data with fresh sample data
+  (stores, products, three employees, visits for that day, an overdue one, submitted reports with
+  issues, cancelled visits), built with the same domain rules as real data. See
+  [`deployment-vercel.md`](deployment-vercel.md) §6.
 - **Automated tests:**
   - backend: 40 unit tests and 153 integration tests (real HTTP, real PostgreSQL)
   - frontend: 63 component tests
@@ -135,6 +141,13 @@ What was delivered, what it doesn't do yet, and what to build next.
 - **No offline mode.** The employee needs a connection to save each product check.
 - **Browser tests leave their data behind.** They write their test data into the database they run
   against (unique names, never deleted).
+- **The demo wipes everything except managers.** With `Demo:Enabled=true`, the first demo sign-in of
+  each day deletes all stores, products, employees and visits, so the setting is only for a showcase
+  deployment. Visitors share the data until the next reset and can see each other's changes; a visitor
+  who is signed in across midnight (Riyadh) may find their sample data replaced.
+- **Demo visitors can upload files.** Product images (up to 4 MB each) and Excel imports are not
+  limited further; the daily reset removes them, but a determined visitor could fill a small free
+  database within a day.
 
 ## Recommended future improvements
 

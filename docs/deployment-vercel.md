@@ -87,6 +87,28 @@ The project page shows the address under **Domains**, e.g. `https://fieldops-xxx
 sign in with the email and password from step 3. The database is **new and empty**: add stores, products
 and employees in the app. (The first manager is created when the app starts and finds no manager.)
 
+## 6. One-click demo for a public link (optional)
+
+To share the address (on a CV, for example) so that visitors can look around without an account:
+
+1. Run step 2 again if you set the database up before this feature existed: the demo needs the
+   `demo_resets` table (migration `AddDemoResets`).
+2. **Settings → Environment Variables** → add `Demo__Enabled` = `true` (Production) → **Redeploy**.
+
+The login page then shows **Try as Manager** and **Try as Field employee**. A visitor gets the same kind
+of session as after a normal sign-in, and every rule still applies (an employee still can't open manager
+pages or another employee's visits).
+
+Know this before turning it on:
+- **The first demo sign-in of each day (Riyadh time) deletes all stores, products, employees and visits**,
+  including ones you added yourself, and loads fresh sample data with visits for that day. Manager
+  accounts, yours included, are kept. Use it only on a showcase deployment, never with real data.
+- Visitors share the sample data until the next reset, so one visitor may see another's changes.
+- The two demo accounts can't be edited, deactivated or given a password, so no visitor can lock the
+  others out. They have a random password nobody knows; only the buttons sign in to them.
+- The first click of the day takes a few seconds longer: the app wakes up and builds the sample data.
+- To turn it off, set `Demo__Enabled` to `false` (or delete it) and redeploy. The data stays as it is.
+
 ## Updating
 
 Merge (or push) to `main` on GitHub → Vercel builds and deploys automatically.
@@ -122,6 +144,8 @@ Logs: project → **Logs** (runtime) or **Deployments → a deployment → Build
 | Can't sign in with the first manager | 8+ characters with upper case, lower case and a digit. The manager is only created when no manager exists yet; the log says "No manager exists and Seed:… are not configured" if the values are missing |
 | Database connection or SSL error in the log | Use the connection string exactly as Neon's **.NET** option gives it, with pooling off |
 | Image upload refused | Images over 4 MB are refused; the form says so before uploading |
+| No demo buttons on the login page | `Demo__Enabled` must be `true`, then **Redeploy** |
+| Demo button shows an error; log mentions `demo_resets` | The table is missing: run step 2, then try again |
 | First visit after a break is slow | Normal: the app (and the database) were asleep after 5 minutes without visitors |
 | Project paused | Hobby usage limits were exceeded: see **Usage**. Upgrade to Pro or wait for the next month |
 

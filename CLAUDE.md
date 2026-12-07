@@ -65,6 +65,11 @@ database/                   Reference SQL (schema, scenario walk-through)
 - Hosting: **Vercel** Container runtime (Beta) from `Dockerfile.vercel` (chiseled-extra image, port 8080, images +
   sign-in keys in the DB, Neon PostgreSQL; guide `docs/deployment-vercel.md`). Vercel refuses requests > 4.5 MB,
   hence the 4 MB image limit. `render.yaml` + `./Dockerfile` (last stage = Render) remain as an alternative.
+- One-click demo (`Demo:Enabled`, default off; `Features/Demo`): anonymous `POST /api/demo/sign-in` signs in to
+  shared demo accounts (fixed emails, random unknown passwords; `EmployeeService` refuses to edit/deactivate/
+  reset the demo employee → 409). The first demo sign-in of a Riyadh day inserts a `demo_resets` row (PK = day,
+  so concurrent sign-ins reset once) and, in the same transaction, deletes ALL business data except managers and
+  the demo employee, then seeds samples through the domain methods. Tests: `DemoApiFactory` (own DB/collection).
 - Enums are strings on the wire. The string-enum converter is registered for BOTH controllers (`AddJsonOptions`)
   and `ConfigureHttpJsonOptions` (what the OpenAPI generator reads); keep them in step.
 - XML doc comments (`///`) on controllers/DTOs are published in OpenAPI → Swagger. `docs/api.md` is generated

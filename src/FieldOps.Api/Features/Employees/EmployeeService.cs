@@ -1,8 +1,10 @@
 using FieldOps.Api.Common;
 using FieldOps.Api.Data;
+using FieldOps.Api.Features.Demo;
 using FieldOps.Domain;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace FieldOps.Api.Features.Employees;
 
@@ -10,8 +12,13 @@ namespace FieldOps.Api.Features.Employees;
 /// Field employee accounts. Identity owns credentials (hashing, lockout, security stamp);
 /// this service adds the business rules around them. Only users in the Employee role are
 /// visible here, so a manager account can never be edited or deactivated through these endpoints.
+/// While the demo is on, the shared demo employee account can't be changed either (see <see cref="EnsureNotDemoAccount"/>).
 /// </summary>
-public class EmployeeService(AppDbContext db, UserManager<ApplicationUser> users, ILogger<EmployeeService> logger)
+public class EmployeeService(
+    AppDbContext db,
+    UserManager<ApplicationUser> users,
+    IOptions<DemoOptions> demo,
+    ILogger<EmployeeService> logger)
 {
     public async Task<PagedResult<EmployeeDto>> ListAsync(EmployeeListQuery query, CancellationToken ct)
     {
@@ -87,6 +94,7 @@ public class EmployeeService(AppDbContext db, UserManager<ApplicationUser> users
     public async Task<EmployeeDto> UpdateAsync(Guid id, UpdateEmployeeRequest request, CancellationToken ct)
     {
         var user = await FindAsync(id, ct);
+        EnsureNotDemoAccount(user);
         var email = request.Email.Trim();
 
         user.FullName = request.FullName.Trim();
@@ -119,6 +127,7 @@ public class EmployeeService(AppDbContext db, UserManager<ApplicationUser> users
     public async Task<DeactivateEmployeeResponse> DeactivateAsync(Guid id, CancellationToken ct)
     {
         var user = await FindAsync(id, ct);
+        EnsureNotDemoAccount(user);
         user.IsActive = false;
         ThrowIfFailed(await users.UpdateSecurityStampAsync(user), "deactivate employee");
 
@@ -136,6 +145,7 @@ public class EmployeeService(AppDbContext db, UserManager<ApplicationUser> users
     public async Task ResetPasswordAsync(Guid id, ResetPasswordRequest request, CancellationToken ct)
     {
         var user = await FindAsync(id, ct);
+        EnsureNotDemoAccount(user);
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
@@ -155,6 +165,16 @@ public class EmployeeService(AppDbContext db, UserManager<ApplicationUser> users
         ?? throw NotFound(id);
 
     private static NotFoundException NotFound(Guid id) => new($"Employee {id} was not found.");
+
+    /// <summary>
+    /// Every visitor shares the demo employee account, so one visitor must not be able to lock the
+    /// others out (deactivate it, change its email or password) or rename it.
+    /// </summary>
+    private void EnsureNotDemoAccount(ApplicationUser user)
+    {
+        if (demo.Value.Enabled && DemoAccounts.IsDemoAccount(user.Email))
+            throw new ConflictException("This is the shared demo account. It can't be edited, deactivated or given a new password.");
+    }
 
     private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

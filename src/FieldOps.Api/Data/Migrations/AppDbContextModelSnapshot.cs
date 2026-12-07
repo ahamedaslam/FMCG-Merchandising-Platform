@@ -180,6 +180,22 @@ namespace FieldOps.Api.Data.Migrations
                     b.ToTable("stored_files", (string)null);
                 });
 
+            modelBuilder.Entity("FieldOps.Api.Features.Demo.DemoReset", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<DateTimeOffset>("ResetAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reset_at");
+
+                    b.HasKey("Day")
+                        .HasName("pk_demo_resets");
+
+                    b.ToTable("demo_resets", (string)null);
+                });
+
             modelBuilder.Entity("FieldOps.Domain.Entities.Product", b =>
                 {
                     b.Property<int>("Id")
